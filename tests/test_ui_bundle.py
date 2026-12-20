@@ -71,6 +71,6 @@ class UIBundleTests(unittest.TestCase):
         self.assertFalse(app.refresh or docs.refresh)
         self.assertIn("./docs/", app.links)
         self.assertIn("../", docs.links)
-        for element in ["replay-view","journal-view","scanner-view","tutorial-view"]:
+        for element in ["replay-view","journal-view","scanner-view","monitor-view","tutorial-view"]:
             self.assertIn(element, app.ids)
             self.assertNotIn(element, docs.ids)

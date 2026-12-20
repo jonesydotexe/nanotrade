@@ -6,7 +6,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-NAMES = ("styles.css", "demo.mjs", "engine.mjs", "journal.mjs", "scanner.mjs", "workbench.mjs")
+NAMES = ("styles.css", "demo.mjs", "engine.mjs", "journal.mjs", "scanner.mjs", "workbench.mjs", "monitor.mjs")
 
 
 def fingerprint(files):

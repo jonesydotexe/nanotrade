@@ -2,7 +2,7 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v1.1.1 candidate — public scanner symbol compatibility and validation
+## v1.2.0 candidate — bounded market monitoring and historical spread analysis
 
 [Dashboard](https://jonesydotexe.github.io/nanotrade/) ·
 [Documentation](https://jonesydotexe.github.io/nanotrade/docs/)
@@ -11,7 +11,7 @@ v1.0 was merged and its public research dashboard was verified. In this
 candidate the root is the dashboard itself, and /docs/ is a dedicated
 documentation page with reciprocal navigation. The repository stays singular
 (nanotrade); no rename or Pages settings change. Previously cached full bundles
-are retained. v1.1 needs CI, owner review and live acceptance.
+are retained. v1.1.1 is deployed; the v1.2 candidate requires review and live acceptance.
 
 Public UK Revolut X order-book snapshots and append-only local SQLite history. Python 3.11+; no external Python
 dependencies. Start in the repository root:
@@ -250,6 +250,45 @@ Six tutorial lessons cover the virtual bankroll, bid/ask spread, minimum
 constraints, data quality, strategy comparison and virtual journal. Answers,
 filters, bankroll and theme are in browser memory only.
 
+## Market monitor (v1.2 candidate)
+
+Record a manually started foreground session of 2–12 public GBP scanner rounds
+with 5–60 seconds after each completed round:
+
+```sh
+python -m nanotrade monitor --count 3 --interval 10 > monitor.json
+python -m nanotrade spreads monitor.json
+```
+
+Or run the manual [public monitoring workflow](https://github.com/jonesydotexe/nanotrade/actions/workflows/monitor-public.yml)
+on dev for acceptance once the workflow is available, then main after merge.
+It captures three rounds, validates the exact exported file with the browser
+parser and Python CLI, and retains the public artifact for three days. A scan
+uses two fixed public GETs (catalogue then tickers); no depth samples, retries,
+background polling, schedule, keys or account access. Max 24 GETs per local
+session, at least 1.1 s within a scan and at least 5 s after each round. Do not
+run simultaneous sessions against the same provider rate limit.
+
+The array-only monitor export is
+`["nanotrade-monitor-v1","UK",[scan1,scan2,...]]`. It embeds the existing
+scan schema, without depth. Reject duplicate/out-of-order captured or ticker
+timestamps, inconsistent UK records, missing/invalid constraints, crossed
+quotes, overlong/deep inputs, >500 distinct markets, and >2 MB. No partial
+file is emitted on a failed session; shell redirection may leave an empty
+file which import rejects. Nothing is committed or uploaded except the
+public workflow artifact. Import the JSON into **Market monitor** locally.
+
+Per-market: quoted observations / rounds, newest-round spread, median,
+nearest-rank 90th percentile, min/max, max interval between valid observed
+quotes, and the actual chronological observations (missing values remain
+missing). Spread is symmetric midpoint basis points rounded upward to
+0.01 bps, with an upward-rounded median; Python Decimal and browser BigInt
+implement the same arithmetic. These measurements represent only sparse
+observations in the recording, not continuous market coverage, future
+availability, execution estimates, or evidence of profitability. The dashboard
+includes a clearly fabricated example; no app data persists or leaves the page.
+See [v1.2 acceptance](V12_ACCEPTANCE.md).
+
 ## Roadmap
 
 1. Public snapshots and CLI (implemented).
@@ -262,9 +301,10 @@ filters, bankroll and theme are in browser memory only.
 8. Reliability hardening and documented [threat model](THREAT_MODEL.md) (this milestone).
 9. MVP acceptance, live public-capture verification, theme selection and toolchain refresh (v0.9).
    - v0.9.1: fix mixed cached CSS/JS in Pages with a content-addressed complete UI bundle; deploy and verify before v1.0.
-10. v1.0 educational research MVP (merged; live deployment verified, formal tag verification pending).
-11. v1.1 nanostakes market scanner and interactive tutorial (candidate): UK GBP pair configuration, minimum-size and step validation, spread and displayed depth comparisons, simulated budget/cost filtering, six local lessons. Public GETs only; no exchange authentication or order execution. See [v1.1 acceptance](V11_ACCEPTANCE.md).
-12. Any external integration requires a separate review (proposed).
+10. v1.0 educational research MVP (merged; live deployment verified; owner explicitly waived formal v1.0 tag requirement on 20 December 2026).
+11. v1.1 nanostakes market scanner and interactive tutorial (merged, v1.1.1 live dev data and production dashboard verified): UK GBP pair configuration, minimum-size and step validation, spread and displayed depth comparisons, simulated budget/cost filtering, six local lessons. Public GETs only; no exchange authentication or order execution. See [v1.1 acceptance](V11_ACCEPTANCE.md).
+12. v1.2 bounded market monitoring and historical spread analysis (candidate).
+13. Any external integration requires a separate review (proposed).
 
 No strategy has demonstrated a positive edge.
 

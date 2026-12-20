@@ -1,6 +1,7 @@
 import {normalize,sample,replay,compare,comparisonMinimum,quality,holdout} from "./engine.mjs";
 import {parseJournal,sampleJournal} from "./journal.mjs";
 import {initScannerAndTutorial} from "./workbench.mjs";
+import {initMonitor} from "./monitor.mjs";
 const byId=id=>document.getElementById(id);
 const state={books:sample(),source:"Synthetic sample",result:null};
 const fmt=(n,d=2)=>n.toLocaleString("en-GB",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -115,14 +116,15 @@ function renderJournal(){
   if(p)drawChart(byId("journal-plot"),p.points,j.initial);
 }
 function selectView(view){
-  for(const name of ["replay","journal","scanner","tutorial"]){
+  for(const name of ["replay","journal","scanner","monitor","tutorial"]){
     byId(name+"-view").hidden=name!==view;
     byId("show-"+name).setAttribute("aria-pressed",String(name===view));
   }
   if(view==="journal")renderJournal();else if(view==="replay")chart();
 }
-for(const name of ["replay","journal","scanner","tutorial"])byId("show-"+name).addEventListener("click",()=>selectView(name));
+for(const name of ["replay","journal","scanner","monitor","tutorial"])byId("show-"+name).addEventListener("click",()=>selectView(name));
 initScannerAndTutorial(selectView);
+initMonitor();
 let journalImport=0;
 byId("journal-sample").addEventListener("click",()=>{journalImport++;byId("journal-upload").value="";journalState.data=sampleJournal();journalState.source="Synthetic browser example";renderJournal();});
 byId("journal-upload").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;const token=++journalImport;try{if(file.size>2_000_000)throw Error("Journal exceeds the 2 MB limit.");const data=parseJournal(JSON.parse(await file.text()));if(token!==journalImport)return;journalState.data=data;journalState.source="Imported local journal";renderJournal();}catch(err){if(token===journalImport){const message=byId("journal-message");message.classList.add("error");message.textContent="Import rejected; previous journal retained. "+(err.message||"Invalid journal file.");}}finally{if(token===journalImport)e.target.value="";}});
