@@ -27,6 +27,7 @@
       </div>
     </form>
     <p id="message" role="status" class="message">Synthetic data for demonstration. Fee and quantity-step assumptions are illustrative.</p>
+    <details class="capture-help"><summary>Use real recorded market data</summary><p>Run the <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/capture-public.yml">manual public-data capture workflow</a>, download its history artifact, extract <code>history.json</code>, then import it above. Or export local CLI history using <code>python -m nanotrade history --json</code>. The demo itself never calls the exchange.</p></details>
   </section>
   <section id="metrics" class="metrics" aria-label="Simulation results">
     <article class="metric"><span>Final marked equity</span><strong id="equity">—</strong><small>Cash + holdings at best bid</small></article>

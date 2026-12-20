@@ -3,12 +3,15 @@ import argparse
 from dataclasses import asdict
 import json
 import sys
+from contextlib import nullcontext
+from pathlib import Path
 from datetime import datetime, timezone
 from . import __version__
 from .feed import FeedError, fetch_order_book
 from .backtest import SimulationError, simulate
 from .strategies import STRATEGIES, compare, make_policy
 from .store import DEFAULT_DB, StoreError, read_history, record_snapshot
+from .session import run_session, validate_collection, validate_paper
 
 
 def snapshot_result(book):
@@ -54,8 +57,82 @@ def main(argv=None):
     backtest.add_argument("--strategy", "--benchmark", dest="benchmark",
                           choices=STRATEGIES, default="cash")
 
+    collect = sub.add_parser("collect", help="Bounded foreground public snapshot collection")
+    paper = sub.add_parser("paper", help="Bounded public-data virtual paper session")
+    for command in (collect, paper):
+        command.add_argument("--symbol", default="BTC-GBP")
+        command.add_argument("--db", default=str(DEFAULT_DB))
+        command.add_argument("--count", type=int, default=12,
+                             help="Maximum number of public GET requests")
+        command.add_argument("--interval", type=int, default=10,
+                             help="Seconds between completed requests (2–60)")
+        command.add_argument("--limit", type=int, default=5, help="Order-book levels")
+        command.add_argument("--json", action="store_true", help="Final summary as JSON")
+    paper.add_argument("--strategy", choices=STRATEGIES, default="cash")
+    paper.add_argument("--cash", default="100", help="Initial virtual quote currency")
+    paper.add_argument("--fee-bps", required=True, help="Assumed per-fill fee in basis points")
+    paper.add_argument("--quantity-step", default="0.00000001")
+    paper.add_argument("--max-gap-seconds", type=int, default=300)
+    paper.add_argument("--journal", type=Path, help="New local JSON journal path (never overwritten)")
+
     args = parser.parse_args(argv)
     try:
+        if args.command in {"collect", "paper"}:
+            validate_collection(args.symbol, args.count, args.interval, args.limit)
+            strategy = args.strategy if args.command == "paper" else None
+            config = None
+            journal = getattr(args, "journal", None)
+            if strategy is not None:
+                config = dict(initial_cash=args.cash, fee_bps=args.fee_bps,
+                              quantity_step=args.quantity_step,
+                              max_execution_gap_ms=args.max_gap_seconds * 1000)
+                if args.count < 2:
+                    raise SimulationError("paper requires at least two requested observations")
+                validate_paper(strategy, config)
+
+            def progress(book, count, duplicate, result):
+                # Keep stdout machine-readable with --json.
+                line = (f"{snapshot_result(book)['timestamp_utc']} observation={count} "
+                        f"bid={book.bids[0].price} ask={book.asks[0].price}")
+                if duplicate:
+                    line += " duplicate"
+                if result is not None:
+                    line += f" virtual_equity={result.final_equity:.8f} virtual_fills={len(result.fills)}"
+                print(line, file=sys.stderr, flush=True)
+
+            # Reserve a new journal file before contacting the exchange.
+            try:
+                if journal is not None:
+                    if journal.resolve() == Path(args.db).resolve():
+                        raise StoreError("journal path must differ from market database")
+                    journal.parent.mkdir(parents=True, exist_ok=True)
+                with (journal.open("x", encoding="utf-8") if journal is not None else nullcontext()) as handle:
+                    report = run_session(db=args.db, symbol=args.symbol, count=args.count,
+                                         interval_seconds=args.interval, limit=args.limit,
+                                         strategy=strategy, paper_config=config,
+                                         on_observation=progress)
+                    data = report.as_dict()
+                    if handle is not None:
+                        json.dump(data, handle, default=str, indent=2)
+                        handle.write("\n")
+            except OSError as exc:
+                raise StoreError(f"could not open or write session journal: {exc}") from exc
+            if args.json:
+                print(json.dumps(data, default=str, indent=2))
+            else:
+                print(f"{report.mode} | {report.status} | {report.observations} unique observations")
+                print(f"public GET attempts: {report.attempted}/{report.requested}; stored: {report.inserted}; duplicates: {report.duplicates}")
+                if report.paper is not None:
+                    print(f"Virtual final marked equity: {report.paper.final_equity:.8f}; "
+                          f"virtual fills: {len(report.paper.fills)}; assumed fees: {report.paper.total_fees:.8f}")
+                elif strategy is not None:
+                    print("Insufficient unique observations for a virtual result.")
+                if report.error:
+                    print(f"Stopped: {report.error}", file=sys.stderr)
+                if journal is not None:
+                    print(f"Local journal: {journal}")
+            return {"completed": 0, "aborted": 1, "interrupted": 130}[report.status]
+
         if args.command in {"backtest", "compare"}:
             books = list(reversed(read_history(args.db, args.symbol, args.limit)))
             config = dict(initial_cash=args.cash, fee_bps=args.fee_bps,

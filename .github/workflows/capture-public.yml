@@ -1,0 +1,36 @@
+name: Capture public market snapshots
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Collect bounded public snapshots
+        run: python -m nanotrade collect --symbol BTC-GBP --count 13 --interval 10 --db data/capture.sqlite3
+      - name: Export history for local import
+        run: python -m nanotrade history --symbol BTC-GBP --limit 13 --db data/capture.sqlite3 --json > data/history.json
+      - name: Check export is usable
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          history = json.loads(Path("data/history.json").read_text())
+          if len(history) < 13:
+              raise SystemExit("Fewer than 13 unique observations; run finished without a full comparison sample")
+          print(f"Exported {len(history)} unique public observations")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nanotrade-public-history
+          path: data/history.json
+          retention-days: 3
+          if-no-files-found: error
