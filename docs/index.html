@@ -1,106 +1,25 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
-  <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>NanoTrade · Research lab</title>
-  <link rel="stylesheet" href="assets/dc135e3babfa0df5317e/styles.css">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; frame-src 'none'; worker-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>NanoTrade · Documentation</title>
+<link rel="stylesheet" href="assets/b5b1411928713c8d7d30/styles.css">
 </head>
 <body>
-<header class="top"><div class="brand"><span class="mark" aria-hidden="true">N</span><div><strong>NanoTrade</strong><span>Research lab</span></div></div><div class="top-actions"><span class="pill">Simulation only</span><label class="theme-label">Theme<select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div></header>
-<main>
-  <section class="intro"><div><p class="eyebrow">Offline market replay</p><h1>Market research</h1><p>Replay recorded order books and explore hypothetical execution costs, without placing a trade.</p></div><a href="https://github.com/jonesydotexe/nanotrade" class="repo">GitHub ↗</a></section>
-  <nav aria-label="Research views" class="view-switch">
-    <button type="button" id="show-replay" aria-pressed="true">Market replay</button>
-    <button type="button" id="show-journal" aria-pressed="false">Paper journal</button>
-  </nav>
-  <div id="replay-view">
-  <section class="panel controls" aria-labelledby="setup-title">
-    <div class="panel-head"><h2 id="setup-title">Experiment</h2><span id="source-label" class="source">Synthetic sample · BTC/GBP</span></div>
-    <form id="config">
-      <div class="fields">
-        <label>Strategy / benchmark<select id="benchmark"><option value="cash">Cash only</option><option value="buy-hold" selected>Buy and hold</option><option value="rebalance">50/50 rebalance</option><option value="trend">Trend following</option><option value="mean-reversion">Mean reversion</option></select></label>
-        <label>Virtual cash<input id="cash" type="number" min="0.01" max="1000000000" step="0.01" value="100" required></label>
-        <label>Fee per fill (bps)<input id="fee" type="number" min="0" max="10000" step="0.1" value="10" required></label>
-        <label>Max gap (seconds)<input id="gap" type="number" min="1" max="86400" value="300" required></label>
-      </div>
-      <div class="actions">
-        <button type="submit" class="primary">Replay snapshots</button>
-        <label class="upload">Import history JSON<input type="file" id="upload" accept=".json,application/json"></label>
-        <button type="button" id="reset-sample" class="secondary">Reset sample</button>
-      </div>
-    </form>
-    <p id="message" role="status" class="message">Synthetic data for demonstration. Fee and quantity-step assumptions are illustrative.</p>
-    <details class="capture-help"><summary>Use real recorded market data</summary><p>Run the <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/capture-public.yml">manual public-data capture workflow</a> (13 observations for a comparison or 48 for a holdout demonstration), download its history artifact, extract <code>history.json</code>, then import it above. Or export local CLI history using <code>python -m nanotrade history --json</code>. The demo itself never calls the exchange.</p></details>
-  </section>
-  <section class="panel quality-panel" aria-labelledby="quality-title">
-    <div class="panel-head"><h2 id="quality-title">Recorded data quality</h2><span class="muted">Observations, not a complete feed</span></div>
-    <div class="quality-grid">
-      <div><span>Coverage</span><strong id="quality-span">—</strong></div>
-      <div><span>Median interval</span><strong id="quality-gap">—</strong></div>
-      <div><span>Gaps over limit</span><strong id="quality-missing">—</strong></div>
-      <div><span>Median spread</span><strong id="quality-spread">—</strong></div>
-    </div>
-  </section>
-  <section id="metrics" class="metrics" aria-label="Simulation results">
-    <article class="metric"><span>Final marked equity</span><strong id="equity">—</strong><small>Cash + holdings at best bid</small></article>
-    <article class="metric"><span>Simulated return</span><strong id="returns">—</strong><small>Not a forecast</small></article>
-    <article class="metric"><span>Maximum drawdown</span><strong id="drawdown">—</strong><small>Peak-to-trough loss</small></article>
-    <article class="metric"><span>Fees modelled</span><strong id="fees">—</strong><small id="fillcount">— fills</small></article>
-  </section>
-  <section class="panel timeline">
-    <div class="panel-head"><h2>Marked equity</h2><span id="observations" class="muted">— observations</span></div>
-    <div class="chart-shell"><canvas id="plot" aria-label="Simulated portfolio equity compared with starting cash" role="img"></canvas></div>
-    <div class="legend"><span><i class="dot equity-dot"></i> Portfolio</span><span><i class="dot cash-dot"></i> Starting cash</span><span id="window" class="time-range"></span></div>
-  </section>
-  <section class="panel comparison">
-    <div class="panel-head"><h2>Strategy comparison</h2><span class="muted">Same observations · Same costs</span></div>
-    <div class="scroll-table"><table><thead><tr><th>Policy</th><th>Marked equity</th><th>Return</th><th>Drawdown</th><th>Fees</th><th>Fills</th></tr></thead><tbody id="comparison-rows"></tbody></table></div>
-    <p class="note" id="comparison-note">Fixed illustrative rules; not a ranking or proof of a profitable edge.</p>
-  </section>
-  <section class="panel evaluation">
-    <div class="panel-head"><div><h2>Chronological holdout</h2><span class="muted" id="holdout-count">Development / later observations</span></div><label class="split-label">Development split<select id="holdout-split"><option value="50">50%</option><option value="60">60%</option><option value="70" selected>70%</option><option value="80">80%</option></select></label></div>
-    <div class="scroll-table"><table><thead><tr><th>Policy</th><th>Development return</th><th>Holdout return</th><th>Holdout drawdown</th><th>Obs. volatility</th><th>Excess vs hold</th><th>Mean sell P&amp;L</th></tr></thead><tbody id="holdout-rows"></tbody></table></div>
-    <p class="note" id="holdout-note">Fresh balances and policy state in each disjoint segment. Descriptive per-observation volatility (not annualized); mean realized P&amp;L per virtual sell fill includes assumed fees. Minimum observations are not evidence of an edge.</p>
-  </section>
-  <section class="panel execution"><div class="panel-head"><h2>Execution journal</h2><span id="expiry" class="muted"></span></div>
-    <div class="scroll-table"><table><thead><tr><th>Observation</th><th>Side</th><th>Units</th><th>Quote value</th><th>Fee</th></tr></thead><tbody id="fills"></tbody></table></div>
-    <p class="note">Next-observation fills use displayed depth only. Best-bid marked equity is not a guaranteed liquidation value. The browser demo uses approximate arithmetic; use the Python CLI for decimal-accurate research.</p>
-  </section>
-  </div>
-  <div id="journal-view" hidden>
-    <section class="panel controls">
-      <div class="panel-head"><h2>Paper session journal</h2><span class="source" id="journal-source">Synthetic browser example</span></div>
-      <p class="muted">Review an exported NanoTrade paper session locally. No data is uploaded or stored by this page.</p>
-      <div class="actions">
-        <label class="upload">Import paper journal JSON<input type="file" id="journal-upload" accept=".json,application/json"></label>
-        <button type="button" id="journal-sample">Load synthetic example</button>
-      </div>
-      <p class="message" id="journal-message" role="status">Virtual data only. Internal checks do not establish source authenticity.</p>
-      <div class="quality-grid journal-meta">
-        <div><span>Status</span><strong id="journal-status">—</strong></div>
-        <div><span>Strategy</span><strong id="journal-strategy">—</strong></div>
-        <div><span>Unique / requested</span><strong id="journal-count">—</strong></div>
-        <div><span>Assumed fee</span><strong id="journal-fee-bps">—</strong></div>
-      </div>
-    </section>
-    <section class="metrics" aria-label="Paper journal results">
-      <article class="metric"><span>Final marked equity</span><strong id="journal-equity">—</strong><small>Virtual cash + units at bid</small></article>
-      <article class="metric"><span>Simulated return</span><strong id="journal-return">—</strong><small>Not a forecast</small></article>
-      <article class="metric"><span>Maximum drawdown</span><strong id="journal-drawdown">—</strong><small>Peak-to-trough loss</small></article>
-      <article class="metric"><span>Fees modelled</span><strong id="journal-fees">—</strong><small id="journal-fillcount">— fills</small></article>
-    </section>
-    <section class="panel timeline"><div class="panel-head"><h2>Session equity</h2><span class="muted" id="journal-window">—</span></div><div class="chart-shell" id="journal-chart-shell"><canvas id="journal-plot" role="img" aria-label="Imported virtual paper-session equity"></canvas></div><p class="note" id="journal-no-result" hidden>No virtual result. This journal records an incomplete session or insufficient observations.</p></section>
-    <section class="panel"><div class="panel-head"><h2>Virtual fills</h2><span class="muted" id="journal-holdings">—</span></div>
-      <div class="scroll-table"><table><thead><tr><th>Observation</th><th>Side</th><th>Units</th><th>Quote value</th><th>Fee</th></tr></thead><tbody id="journal-fills"></tbody></table></div>
-      <p class="note">This is a virtual execution journal, not a brokerage statement. Imported figures are checked for internal consistency, not independently verified market history.</p>
-    </section>
-  </div>
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">N</span><div><strong>NanoTrade</strong><span>Documentation</span></div></div><a class="repo" href="../">Dashboard</a></header>
+<main class="documentation">
+<section class="intro"><div><h1>Documentation</h1><p>Research and paper-trading tools for recorded cryptocurrency markets.</p></div></section>
+<section class="panel"><h2>Start here</h2><ol><li>Open the <a href="../">dashboard</a> and select Tutorial.</li><li>Use the scanner's synthetic example to configure a virtual bankroll and compare minimum estimated costs.</li><li>Import a public scanner snapshot to examine historical UK GBP quotes.</li><li>Use Market replay to compare fixed virtual policies, and Paper journal to review a simulated session.</li></ol></section>
+<section class="panel"><h2>Record market data</h2><p>With Python 3.11+ and the repository checked out, run the following from its root.</p><pre><code>python -m nanotrade scan &gt; scan.json
+python -m nanotrade collect --count 48 --interval 5
+python -m nanotrade history --limit 48 --json &gt; history.json</code></pre><p>Or use the manual GitHub workflows: <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/scan-public.yml">public scan</a> and <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/capture-public.yml">public history capture</a>. Extract and import the relevant JSON file locally. The dashboard itself has no network API access.</p></section>
+<section class="panel"><h2>What the scanner measures</h2><p>Minimum base and quote quantities, step increments, historical best bid/ask spread, recorded 24-hour quote volume, and a bounded alphabetical sample of top-five bid and ask depth. Fees are user assumptions. Affordability is an estimate from a recorded best ask, not an exchange order-validation result.</p></section>
+<section class="panel"><h2>Limits and security</h2><p>Public UK data only. No keys, private balances, leverage, real orders, browser uploads, telemetry or automated transfers. Market data can be stale, incomplete or inaccurate. Simulated performance cannot establish profitability. All bankroll and tutorial inputs stay in memory.</p><p>See the <a href="https://github.com/jonesydotexe/nanotrade/blob/main/README.md">project README</a>, <a href="https://github.com/jonesydotexe/nanotrade/blob/main/THREAT_MODEL.md">threat model</a> and <a href="https://github.com/jonesydotexe/nanotrade/blob/main/SECURITY.md">security policy</a>.</p></section>
 </main>
-<footer><span>No API keys · No account access · No orders · Local file import only</span></footer>
-<script type="module" src="assets/dc135e3babfa0df5317e/demo.mjs"></script>
+<footer><a href="../">Return to dashboard</a></footer>
 </body>
 </html>

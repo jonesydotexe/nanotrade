@@ -1,0 +1,33 @@
+name: Capture public GBP scanner data
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Record public UK GBP pair and quote catalogue
+        run: |
+          mkdir -p data
+          python -m nanotrade scan --depth-books 3 > data/scan.json
+          python - <<'PY2'
+          import json
+          from pathlib import Path
+          a=json.loads(Path("data/scan.json").read_text())
+          assert a[0:2]==["nanotrade-scan-v1","UK"] and 1<=len(a[4])<=500
+          print("Validated public pair rows:",len(a[4]))
+          PY2
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: nanotrade-public-scan
+          path: data/scan.json
+          retention-days: 3
+          if-no-files-found: error

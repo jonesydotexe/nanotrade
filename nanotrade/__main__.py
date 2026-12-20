@@ -16,6 +16,7 @@ from .journal import JournalError, journal_summary, load_journal
 from .quality import summarize_quality
 from .statistics import chronological_holdout
 from .session import run_session, validate_collection, validate_paper
+from .scanner import collect_scan
 
 
 def snapshot_result(book):
@@ -91,8 +92,13 @@ def main(argv=None):
     journal_review.add_argument("path", type=Path)
     journal_review.add_argument("--json", action="store_true")
 
+    scan = sub.add_parser("scan", help="Record public UK GBP catalogue, quotes and optional bounded depth as JSON")
+    scan.add_argument("--depth-books", type=int, default=3, help="Alphabetically sampled books, 0–5")
     args = parser.parse_args(argv)
     try:
+        if args.command == "scan":
+            print(json.dumps(collect_scan(args.depth_books), indent=2))
+            return 0
         if args.command == "journal":
             summary = journal_summary(load_journal(args.path))
             summary["warning"] = "Virtual session only; internal check is not source authentication."
