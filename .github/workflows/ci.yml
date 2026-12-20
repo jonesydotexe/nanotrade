@@ -23,7 +23,7 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - run: node --test tests/test_demo.mjs
-      - run: python -m pip install --only-binary=:all: --no-deps -r requirements-ci.txt
+      - run: 'python -m pip install --only-binary=:all: --no-deps -r requirements-ci.txt'
       - run: python -m pip check
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_smoke.py
