@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 from contextlib import redirect_stdout, redirect_stderr
 
-from nanotrade.feed import FeedError, parse_order_book, fetch_order_book
+from nanotrade.feed import FeedError, parse_order_book, fetch_order_book, symbol_code
 from nanotrade.__main__ import main
 
 NOW = 1_785_313_433_816
@@ -58,6 +58,15 @@ class FeedTests(unittest.TestCase):
             self.assertEqual(request.full_url,
                 "https://revx.revolut.com/api/2.0/public/order-book/BTC-GBP?limit=5&region=UK")
             self.assertNotIn("Authorization", request.headers)
+
+    def test_single_letter_ascii_symbol_and_strict_separator(self):
+        self.assertEqual(symbol_code("w/gbp"), "W-GBP")
+        self.assertEqual(symbol_code("S-GBP"), "S-GBP")
+        self.assertEqual(parse_order_book(FIXTURE, "W-GBP", now_ms=NOW).symbol, "W-GBP")
+        for bad in ("ß-GBP", "$BTC-GBP", "W-GBP\n", "W/GBP/extra", "../W-GBP", "-GBP",
+                    "W GBP", "W%2FGBP", "ABCDEFGHIJKLM-GBP"):
+            with self.subTest(bad=bad), self.assertRaises(FeedError):
+                symbol_code(bad)
 
     def test_rejects_path_injection(self):
         with patch("nanotrade.feed.build_opener") as opener:

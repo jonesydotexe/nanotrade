@@ -63,3 +63,37 @@ This is an engineering assessment, not independent penetration testing.
 
 Stop after failing CI, malformed external data or unexpected privilege/network
 change. Revert via reviewed PR if needed. No live financial execution is allowed.
+
+## 20 December — first live scanner attempt and corrective candidate
+
+PR #12 merged at 45bfd92ed74a32679636c1817415984759955746. Its post-merge
+CI run 50570299120 succeeded, including Chromium. The deployed dashboard
+worked at the cache-busted root, the documentation page loaded, and the
+synthetic scanner and tutorial responded. A previously cached root redirect
+still needed refresh.
+
+The owner-dispatched capture run 50570494797 failed before artifact upload
+with "expected a symbol such as BTC-GBP". The exact identifier and parsing
+stage are not available in those logs. No live record was validated.
+Revolut documents slash-delimited configuration/ticker symbols and uses
+dash-delimited REST paths; its own UK currency page also lists W/GBP
+(https://www.revolut.com/en-GB/crypto/price/w/). The former two-character
+minimum is therefore a plausible compatibility fault, not a confirmed
+identification of the rejected market.
+
+Correction: accept one to twelve ASCII alphanumeric characters per asset,
+with exactly one slash or dash in raw Python identifiers and strictly
+canonical uppercase dash format in dashboard imports. Validate raw ASCII
+before normalization. All region, duplicate, data shape, timestamp, quote,
+HTTP, range, size, and no-credentials checks remain. Failures identify the
+configuration, ticker, or sampled-book stage without printing arbitrary
+identifiers. The manual capture uses the exact dashboard parser and virtual
+cost calculation to validate every exported row before any artifact upload,
+and fails acceptance if every quote is missing. No extra network requests,
+permissions, scheduled actions or trading APIs were added.
+
+After fresh push and PR CI, the owner can run the manual capture on dev
+for evidence before merge. Verify actual run, artifact, successful JS
+validation and root/docs deployment after any eventual merge. If a new
+validation failure occurs, stop promotion and diagnose it rather than
+treating an unsupported market as eligible. Formal release remains separate.
