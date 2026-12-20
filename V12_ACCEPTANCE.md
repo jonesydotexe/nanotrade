@@ -39,7 +39,7 @@ from an imported file. See T17–T18 in THREAT_MODEL.md.
 - [x] Local Python/JS regression tests, synthetic cross-language fixture.
 - [ ] Fresh dev push and PR CI including desktop/mobile browser acceptance
   and fixture export validation.
-- [ ] Owner-triggered manual monitor on dev, validate exact ZIP digest,
+- [ ] Owner-triggered existing public scanner workflow on dev; dev-only sequential monitor acceptance step adds a three-round capture after a 2-second pause (11 GETs total). Validate exact ZIP digest,
   content and CLI/dashboard results independently; stop if capture fails.
 - [ ] Owner review/merge through existing branch protections.
 - [ ] Post-merge CI, canonical Pages routes, public monitoring capture on main
@@ -48,4 +48,4 @@ from an imported file. See T17–T18 in THREAT_MODEL.md.
 
 This is a research product, not a financial execution system. No security or
 permission change was authorized. A green synthetic test does not establish
-a successful live monitor. Formal release publication is separate.
+a successful live monitor. Formal release publication is separate. The dedicated manual monitor workflow cannot be dispatched until it is registered on the default branch (https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow). The existing scanner dispatch on dev is the pre-merge test route; normal scanner dispatch on main is unchanged.

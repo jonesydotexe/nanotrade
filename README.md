@@ -261,8 +261,9 @@ python -m nanotrade spreads monitor.json
 ```
 
 Or run the manual [public monitoring workflow](https://github.com/jonesydotexe/nanotrade/actions/workflows/monitor-public.yml)
-on dev for acceptance once the workflow is available, then main after merge.
-It captures three rounds, validates the exact exported file with the browser
+on main after merge. For pre-merge acceptance, manually dispatch the existing
+[public scan workflow](https://github.com/jonesydotexe/nanotrade/actions/workflows/scan-public.yml) on dev. It records the normal scanner artifact and then, after at least two seconds, a separate three-round monitor artifact (11 fixed GETs total). This avoids dispatching a new workflow before its file exists on the default branch. The dedicated monitoring workflow
+captures three rounds, validates the exact exported file with the browser
 parser and Python CLI, and retains the public artifact for three days. A scan
 uses two fixed public GETs (catalogue then tickers); no depth samples, retries,
 background polling, schedule, keys or account access. Max 24 GETs per local
