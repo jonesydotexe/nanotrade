@@ -24,13 +24,22 @@ def main():
                 page = browser.new_page(viewport={"width": width, "height": height}, color_scheme="light")
                 errors = []
                 external = []
+                asset_paths = []
+                legacy_assets = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 def route_request(route):
                     if not route.request.url.startswith(url + "/"):
                         external.append(route.request.url)
                         route.abort()
                     else:
-                        route.continue_()
+                        path=route.request.url[len(url):].split("?",1)[0]
+                        if path in ("/styles.css","/demo.mjs","/engine.mjs","/journal.mjs"):
+                            legacy_assets.append(path)
+                            route.abort()
+                        else:
+                            if path.startswith("/assets/"):
+                                asset_paths.append(path)
+                            route.continue_()
                 page.route("**/*", route_request)
                 page.goto(url + "/")
                 expect(page.locator('#observations')).to_have_text('48 observations')
@@ -131,6 +140,9 @@ def main():
                 assert page.locator("#quality-span").inner_text() == "47.0 min"
                 assert not errors, errors
                 assert not external, external
+                assert not legacy_assets, legacy_assets
+                assert {p.rsplit("/",1)[-1] for p in asset_paths} == {"styles.css","demo.mjs","engine.mjs","journal.mjs"}
+                assert len({p.rsplit("/",1)[0] for p in asset_paths}) == 1
                 page.close()
                 print(f"{width}x{height}: replay, reset, import, validation, no overflow or external requests")
             browser.close()

@@ -67,6 +67,7 @@ Impact and likelihood are qualitative judgments, not measured probabilities.
 | T07 | Manipulated or misread virtual outcomes | Sample/import labels, fixed assumptions and benchmarks, holdout caveats, chronology checks, explicit rejected-import messages retaining previous valid data | Journal checks do not authenticate the file or reproduce trades; sparse data, selection bias, approximate fills and false inference persist. No live execution. |
 | T08 | Rate limiting, partial capture, network failures or hangs | Bounded foreground requests, per-request socket timeout, no retries or catch-up bursts, capture job time limit, incomplete capture fails artifact validation | Slow response can outlast socket timeout in aggregate; local capture requires operator interruption if hung. No uptime promises. |
 | T09 | Cross-project integration widens privileges or data access | No integration in this MVP candidate. No cross-project tokens, secrets, or shared execution pipeline introduced. | Separate review required for integration, shared origin, routing, embeds or new permissions. |
+| T10 | Mixed cached HTML and stale CSS/JS after a deployment; incorrect controls or old security behavior | v0.9.1 content-addressed full UI bundles, index references checked in CI, preserve prior bundles; browser regression rejects legacy-path requests | CDN or stale HTML may still show earlier whole versions; verify deployed bundle and behavior after merge. Open release gate. |
 
 ## Evidence and review checklist
 

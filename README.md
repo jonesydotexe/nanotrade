@@ -2,7 +2,7 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v0.9 — MVP acceptance candidate
+## v0.9.1 — deployment-coherency candidate
 
 Public UK Revolut X order-book snapshots and append-only local SQLite history. Python 3.11+; no external Python
 dependencies. Start in the repository root:
@@ -187,6 +187,8 @@ read locally in your browser and not uploaded. No network market requests or
 authentication from the demo. The browser model uses approximate floating
 point arithmetic; the Python CLI uses Decimal and remains canonical.
 
+The Pages index references a content-addressed static asset bundle. After changing the four UI source files in docs/, run `python tools/bundle_ui.py --write` and commit the new bundle and index together (CI verifies them). Do not overwrite previous bundles; older cached HTML may still reference them. This has no runtime build or new network dependency.
+
 Run locally from the repository root with
 `python -m http.server 8000 --directory docs`, then visit
 `http://localhost:8000`. GitHub Pages can serve `main` / `docs` after merge;
@@ -210,7 +212,8 @@ repository administrators must enable Pages from the repository settings.
 6. Research dashboard and virtual journal review (implemented).
 7. Descriptive statistics and chronological holdout (implemented).
 8. Reliability hardening and documented [threat model](THREAT_MODEL.md) (this milestone).
-9. MVP acceptance, live public-capture verification, theme selection and toolchain refresh (this candidate).
+9. MVP acceptance, live public-capture verification, theme selection and toolchain refresh (v0.9).
+   - v0.9.1: fix mixed cached CSS/JS in Pages with a content-addressed complete UI bundle; deploy and verify before v1.0.
 10. v1.0 educational research MVP (pending human release decision).
 11. Any external integration requires a separate review (proposed).
 
