@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>NanoTrade · Research lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">N</span><div><strong>NanoTrade</strong><span>Research lab</span></div></div><span class="pill">Simulation only</span></header>
+<main>
+  <section class="intro"><div><p class="eyebrow">Offline market replay</p><h1>Market research</h1><p>Replay recorded order books and explore hypothetical execution costs, without placing a trade.</p></div><a href="https://github.com/jonesydotexe/nanotrade" class="repo">GitHub ↗</a></section>
+  <section class="panel controls" aria-labelledby="setup-title">
+    <div class="panel-head"><h2 id="setup-title">Experiment</h2><span id="source-label" class="source">Synthetic sample · BTC/GBP</span></div>
+    <form id="config">
+      <div class="fields">
+        <label>Benchmark<select id="benchmark"><option value="cash">Cash only</option><option value="buy-hold" selected>Buy and hold</option></select></label>
+        <label>Virtual cash<input id="cash" type="number" min="0.01" max="1000000000" step="0.01" value="100" required></label>
+        <label>Fee per fill (bps)<input id="fee" type="number" min="0" max="10000" step="0.1" value="10" required></label>
+        <label>Max gap (seconds)<input id="gap" type="number" min="1" max="86400" value="300" required></label>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Replay snapshots</button>
+        <label class="upload">Import history JSON<input type="file" id="upload" accept=".json,application/json"></label>
+        <button type="button" id="reset" class="secondary">Reset sample</button>
+      </div>
+    </form>
+    <p id="message" role="status" class="message">Synthetic data for demonstration. Fee and quantity-step assumptions are illustrative.</p>
+  </section>
+  <section id="metrics" class="metrics" aria-label="Simulation results">
+    <article class="metric"><span>Final marked equity</span><strong id="equity">—</strong><small>Cash + holdings at best bid</small></article>
+    <article class="metric"><span>Simulated return</span><strong id="returns">—</strong><small>Not a forecast</small></article>
+    <article class="metric"><span>Maximum drawdown</span><strong id="drawdown">—</strong><small>Peak-to-trough loss</small></article>
+    <article class="metric"><span>Fees modelled</span><strong id="fees">—</strong><small id="fillcount">— fills</small></article>
+  </section>
+  <section class="panel timeline">
+    <div class="panel-head"><h2>Marked equity</h2><span id="observations" class="muted">— observations</span></div>
+    <div class="chart-shell"><canvas id="plot" aria-label="Simulated portfolio equity compared with starting cash" role="img"></canvas></div>
+    <div class="legend"><span><i class="dot equity-dot"></i> Portfolio</span><span><i class="dot cash-dot"></i> Starting cash</span><span id="window" class="time-range"></span></div>
+  </section>
+  <section class="panel execution"><div class="panel-head"><h2>Execution journal</h2><span id="expiry" class="muted"></span></div>
+    <div class="scroll-table"><table><thead><tr><th>Observation</th><th>Side</th><th>Units</th><th>Quote value</th><th>Fee</th></tr></thead><tbody id="fills"></tbody></table></div>
+    <p class="note">Next-observation fills use displayed depth only. Best-bid marked equity is not a guaranteed liquidation value. The browser demo uses approximate arithmetic; use the Python CLI for decimal-accurate research.</p>
+  </section>
+</main>
+<footer><span>No API keys · No account access · No orders · Local file import only</span></footer>
+<script type="module" src="demo.mjs"></script>
+</body>
+</html>

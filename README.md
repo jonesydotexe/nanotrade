@@ -71,6 +71,19 @@ liquidation value. Results include fees, return, drawdown and fill details
 (`--json`). Sparse or inconsistent sampling can make results misleading.
 No simulated result demonstrates a profitable edge.
 
+## Browser demo (GitHub Pages)
+
+Static, mobile-friendly demo in `docs/`, with a clearly labelled synthetic
+sample and optional import of local `history --json` output. The file is
+read locally in your browser and not uploaded. No network market requests or
+authentication from the demo. The browser model uses approximate floating
+point arithmetic; the Python CLI uses Decimal and remains canonical.
+
+Run locally from the repository root with
+`python -m http.server 8000 --directory docs`, then visit
+`http://localhost:8000`. GitHub Pages can serve `main` / `docs` after merge;
+repository administrators must enable Pages from the repository settings.
+
 ## Boundaries
 
 - No API keys, balance access, wallet access, orders, trading permissions or

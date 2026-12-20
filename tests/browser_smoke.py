@@ -1,0 +1,72 @@
+"""Optional browser acceptance test; CI installs the pinned Playwright runtime."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import json
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1] / "docs"
+
+
+def main():
+    server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                 partial(SimpleHTTPRequestHandler, directory=ROOT))
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            for width, height in [(1280, 900), (393, 852)]:
+                page = browser.new_page(viewport={"width": width, "height": height})
+                errors = []
+                external = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                def route_request(route):
+                    if not route.request.url.startswith(url + "/"):
+                        external.append(route.request.url)
+                        route.abort()
+                    else:
+                        route.continue_()
+                page.route("**/*", route_request)
+                page.goto(url + "/")
+                page.wait_for_function("document.querySelector('#observations').textContent === '48 observations'")
+                assert "GBP" in page.locator("#equity").inner_text()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.select_option("#benchmark", "cash")
+                page.fill("#cash", "75")
+                page.get_by_role("button", name="Replay snapshots").click()
+                assert page.locator("#equity").inner_text() == "75.00 GBP"
+                page.get_by_role("button", name="Reset sample").click()
+                row = {
+                    "symbol": "BTC-GBP", "region": "UK",
+                    "timestamp_utc": "2026-01-01T12:00:00Z",
+                    "bids": [{"price": "99", "quantity": "1"}],
+                    "asks": [{"price": "100", "quantity": "1"}],
+                }
+                row2 = {**row, "timestamp_utc": "2026-01-01T12:01:00Z"}
+                page.locator("#upload").set_input_files({
+                    "name": "history.json", "mimeType": "application/json",
+                    "buffer": json.dumps([row, row2]).encode(),
+                })
+                page.wait_for_function("document.querySelector('#observations').textContent === '2 observations'")
+                assert "Imported history" in page.locator("#source-label").inner_text()
+                page.locator("#upload").set_input_files({
+                    "name": "bad.json", "mimeType": "application/json", "buffer": b"[]",
+                })
+                page.wait_for_function("document.querySelector('#message').classList.contains('error')")
+                page.get_by_role("button", name="Reset sample").click()
+                assert page.locator("#observations").inner_text() == "48 observations"
+                assert not errors, errors
+                assert not external, external
+                page.close()
+                print(f"{width}x{height}: replay, reset, import, validation, no overflow or external requests")
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
