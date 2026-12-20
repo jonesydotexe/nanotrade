@@ -42,3 +42,5 @@ td:first-child,th:first-child{padding-left:0}footer{text-align:center;color:var(
 .view-switch{display:flex;gap:7px;margin-bottom:14px}.view-switch button{flex:1;max-width:220px}.view-switch button[aria-pressed=true]{background:#e1efec;color:#176c63;border-color:#9fc7c0}
 .quality-panel{margin-top:14px}.quality-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.quality-grid div{min-width:0}.quality-grid span{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}.quality-grid strong{font-size:17px;letter-spacing:-.025em;overflow-wrap:anywhere}.journal-meta{border-top:1px solid var(--line);padding-top:13px;margin-top:16px}
 @media(max-width:700px){.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.view-switch button{max-width:none}}
+
+.evaluation{margin-bottom:14px}.split-label{min-width:130px;max-width:160px}.split-label select{padding:5px 8px;min-height:34px}

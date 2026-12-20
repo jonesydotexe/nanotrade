@@ -2,7 +2,7 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v0.6 — research dashboard and journal review
+## v0.7 — descriptive statistics and chronological holdout
 
 Public UK Revolut X order-book snapshots and append-only local SQLite history. Python 3.11+; no external Python
 dependencies. Start in the repository root:
@@ -16,6 +16,7 @@ python -m nanotrade history --symbol BTC-GBP --limit 20
 python -m nanotrade history --json
 python -m nanotrade backtest --strategy buy-hold --cash 100 --fee-bps 10
 python -m nanotrade compare --cash 100 --fee-bps 10
+python -m nanotrade evaluate --cash 100 --fee-bps 10 --split-percent 70
 python -m nanotrade collect --count 13 --interval 10
 python -m nanotrade paper --strategy cash --cash 100 --fee-bps 10 --count 13 --interval 10 --journal data/paper-session.json
 python -m nanotrade quality --max-gap-seconds 300
@@ -125,14 +126,37 @@ inside the ignored `data/` folder or outside the repository.
 ## Mobile-friendly real-data capture
 
 On GitHub, go to **Actions → Capture public market snapshots → Run workflow**.
-The optional, manually triggered workflow makes up to 13 public BTC/GBP order
-book GET requests spaced by at least 10 seconds. It uses no account credentials
+The optional manually triggered workflow lets you choose 13 or 48 public
+BTC/GBP order-book GET requests spaced by at least 5 seconds. It uses no account credentials
 or secret, has read-only repository access, and uploads only public market
-history JSON if 13 unique observations were successfully captured. Unzip
+history JSON if the requested number of unique observations were successfully captured. Unzip
 the `nanotrade-public-history` artifact and import `history.json` into the
 Pages demo. The artifact expires after three days. Nothing runs on a schedule.
 The live endpoint and availability from the runner must be verified by an
 actual manual run; CI tests do not call the exchange.
+
+## Descriptive performance and chronological holdout
+
+`evaluate` splits the recorded sequence chronologically (default 70% early
+development / 30% later holdout). Each of the five fixed policies starts each
+disjoint segment with fresh virtual cash, a fresh policy state and the same
+execution assumptions. No parameters are fitted, selected or optimized by
+this command. At least 13 observations per segment are required (technical
+warm-up only; 48 observations suffice for the default split). There is no
+cross-segment fill or warm-up transfer. Looking at a holdout and then changing
+rules compromises its independence; this demonstration is not an independent
+test of an edge.
+
+Reported metrics include excess total return vs cash and buy-and-hold in
+percentage points, empirical mean observation-to-observation equity returns,
+sample volatility of defined observation returns (not annualized), and
+mean realized virtual sell-event P&L inclusive of assumed fees. Sell-event
+P&L uses average acquisition cost; it is not a closed-position expectancy.
+If no sell occurred, that mean and win fraction are unavailable. Intervals
+with zero starting equity are reported as undefined, rather than silently
+divided by zero. Nonuniform sampling, sparse data, limited depth and unrealistic
+cost assumptions invalidate broad conclusions. No metric forecasts future
+returns. The browser offers the same descriptive holdout in approximate arithmetic.
 
 ## Dashboard and journal review
 
@@ -183,6 +207,19 @@ repository administrators must enable Pages from the repository settings.
 3. Deterministic offline snapshot simulator with explicit costs (implemented).
 4. Compare fixed illustrative policies with cash and buy-and-hold benchmarks (implemented).
 5. Bounded public data collection and foreground virtual sessions (implemented).
-6. Research dashboard and virtual journal review (this milestone).
+6. Research dashboard and virtual journal review (implemented).
+7. Descriptive statistics and chronological holdout (this milestone).
 
 No strategy has demonstrated a positive edge.
+
+## MVP release gates (proposed)
+
+Before v1.0 or any integration with another project or service:
+- Reconcile and document the trust boundaries, threat model and abuse cases.
+- Audit imported data validation, public API integrity, local data handling,
+  GitHub Actions supply chain, access permissions and deployment.
+- Verify a real public capture and end-to-end browser import. Do not infer a
+  profitable strategy from the demonstration or a single holdout experiment.
+- Keep authentication credentials and real-order execution outside the scope
+  of the research MVP. Repeat the threat model when integrating any other
+  service, and obtain separate approval before expanding security boundaries.

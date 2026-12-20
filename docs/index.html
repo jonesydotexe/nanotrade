@@ -32,7 +32,7 @@
       </div>
     </form>
     <p id="message" role="status" class="message">Synthetic data for demonstration. Fee and quantity-step assumptions are illustrative.</p>
-    <details class="capture-help"><summary>Use real recorded market data</summary><p>Run the <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/capture-public.yml">manual public-data capture workflow</a>, download its history artifact, extract <code>history.json</code>, then import it above. Or export local CLI history using <code>python -m nanotrade history --json</code>. The demo itself never calls the exchange.</p></details>
+    <details class="capture-help"><summary>Use real recorded market data</summary><p>Run the <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/capture-public.yml">manual public-data capture workflow</a> (13 observations for a comparison or 48 for a holdout demonstration), download its history artifact, extract <code>history.json</code>, then import it above. Or export local CLI history using <code>python -m nanotrade history --json</code>. The demo itself never calls the exchange.</p></details>
   </section>
   <section class="panel quality-panel" aria-labelledby="quality-title">
     <div class="panel-head"><h2 id="quality-title">Recorded data quality</h2><span class="muted">Observations, not a complete feed</span></div>
@@ -58,6 +58,11 @@
     <div class="panel-head"><h2>Strategy comparison</h2><span class="muted">Same observations · Same costs</span></div>
     <div class="scroll-table"><table><thead><tr><th>Policy</th><th>Marked equity</th><th>Return</th><th>Drawdown</th><th>Fees</th><th>Fills</th></tr></thead><tbody id="comparison-rows"></tbody></table></div>
     <p class="note" id="comparison-note">Fixed illustrative rules; not a ranking or proof of a profitable edge.</p>
+  </section>
+  <section class="panel evaluation">
+    <div class="panel-head"><div><h2>Chronological holdout</h2><span class="muted" id="holdout-count">Development / later observations</span></div><label class="split-label">Development split<select id="holdout-split"><option value="50">50%</option><option value="60">60%</option><option value="70" selected>70%</option><option value="80">80%</option></select></label></div>
+    <div class="scroll-table"><table><thead><tr><th>Policy</th><th>Development return</th><th>Holdout return</th><th>Holdout drawdown</th><th>Obs. volatility</th><th>Excess vs hold</th><th>Mean sell P&amp;L</th></tr></thead><tbody id="holdout-rows"></tbody></table></div>
+    <p class="note" id="holdout-note">Fresh balances and policy state in each disjoint segment. Descriptive per-observation volatility (not annualized); mean realized P&amp;L per virtual sell fill includes assumed fees. Minimum observations are not evidence of an edge.</p>
   </section>
   <section class="panel execution"><div class="panel-head"><h2>Execution journal</h2><span id="expiry" class="muted"></span></div>
     <div class="scroll-table"><table><thead><tr><th>Observation</th><th>Side</th><th>Units</th><th>Quote value</th><th>Fee</th></tr></thead><tbody id="fills"></tbody></table></div>

@@ -13,6 +13,7 @@ from .strategies import STRATEGIES, compare, make_policy
 from .store import DEFAULT_DB, StoreError, read_history, record_snapshot
 from .journal import JournalError, journal_summary, load_journal
 from .quality import summarize_quality
+from .statistics import chronological_holdout
 from .session import run_session, validate_collection, validate_paper
 
 
@@ -47,7 +48,8 @@ def main(argv=None):
 
     backtest = sub.add_parser("backtest", help="Offline strategy simulation (virtual only)")
     comparison = sub.add_parser("compare", help="Compare fixed virtual policies on identical observations")
-    for command in (backtest, comparison):
+    evaluation = sub.add_parser("evaluate", help="Chronological fixed-policy holdout and descriptive statistics")
+    for command in (backtest, comparison, evaluation):
         command.add_argument("--symbol", default="BTC-GBP")
         command.add_argument("--db", default=str(DEFAULT_DB))
         command.add_argument("--limit", type=int, default=1000, help="Latest local snapshots to replay")
@@ -56,6 +58,7 @@ def main(argv=None):
         command.add_argument("--quantity-step", default="0.00000001")
         command.add_argument("--max-gap-seconds", type=int, default=300)
         command.add_argument("--json", action="store_true")
+    evaluation.add_argument("--split-percent", type=int, default=70, help="Development percentage (50–80)")
     backtest.add_argument("--strategy", "--benchmark", dest="benchmark",
                           choices=STRATEGIES, default="cash")
 
@@ -170,7 +173,7 @@ def main(argv=None):
                     print(f"Local journal: {journal}")
             return {"completed": 0, "aborted": 1, "interrupted": 130}[report.status]
 
-        if args.command in {"backtest", "compare"}:
+        if args.command in {"backtest", "compare", "evaluate"}:
             books = list(reversed(read_history(args.db, args.symbol, args.limit)))
             config = dict(initial_cash=args.cash, fee_bps=args.fee_bps,
                           quantity_step=args.quantity_step,
@@ -178,6 +181,24 @@ def main(argv=None):
             assumptions = {"fee_bps": args.fee_bps, "quantity_step": args.quantity_step,
                            "max_gap_seconds": args.max_gap_seconds,
                            "observations": len(books)}
+            if args.command == "evaluate":
+                report = chronological_holdout(books, split_percent=args.split_percent, **config)
+                report["assumptions"] = assumptions
+                if args.json:
+                    print(json.dumps(report, default=str, indent=2))
+                else:
+                    print("SIMULATION ONLY — disjoint chronological segments; no fitting or state transfer")
+                    print(f"Development: {report['development']['observations']} observations | Holdout: {report['holdout']['observations']} observations")
+                    print(f"{'strategy':18} {'dev ret %':>12} {'hold ret %':>12} {'hold dd %':>12} {'obs vol %':>12} {'sell mean':>12}")
+                    for name,d in report["development"]["strategies"].items():
+                        h=report["holdout"]["strategies"][name]
+                        vol=h["sample_observation_volatility_pct"]
+                        realized=h["mean_realized_sell_pnl_quote"]
+                        print(f"{name:18} {d['return_pct']:12.3f} {h['return_pct']:12.3f} "
+                              f"{h['drawdown_pct']:12.3f} {str(round(vol,4)) if vol is not None else 'n/a':>12} "
+                              f"{str(round(realized,4)) if realized is not None else 'n/a':>12}")
+                    print(report["warning"])
+                return 0
             if args.command == "compare":
                 comparison_results = compare(books, **config)
                 report = {}

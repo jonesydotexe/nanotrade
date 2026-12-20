@@ -1,4 +1,4 @@
-import {normalize,sample,replay,compare,comparisonMinimum,quality} from "./engine.mjs";
+import {normalize,sample,replay,compare,comparisonMinimum,quality,holdout} from "./engine.mjs";
 import {parseJournal,sampleJournal} from "./journal.mjs";
 const byId=id=>document.getElementById(id);
 const state={books:sample(),source:"Synthetic sample",result:null};
@@ -62,6 +62,20 @@ function render(){
       const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="At least 13 observations are required for full comparison.";tr.append(td);comparisonRows.append(tr);
       byId("comparison-note").textContent="Short histories are insufficient for comparative evaluation.";
     }
+    const holdRows=byId("holdout-rows");holdRows.replaceChildren();
+    try{
+      const evaluation=holdout(b,options,Number(byId("holdout-split").value));
+      byId("holdout-count").textContent=evaluation.development.observations+" development / "+evaluation.holdout.observations+" holdout";
+      for(const [name,d] of Object.entries(evaluation.development.strategies)){
+        const h=evaluation.holdout.strategies[name],tr=document.createElement("tr");
+        for(const value of [names[name],fmt(d.returnPct)+"%",fmt(h.returnPct)+"%",fmt(h.drawdown)+"%",h.observationVolatility===null?"n/a":fmt(h.observationVolatility,4)+"%",fmt(h.excessVsBuyHold)+" pp",h.meanRealizedSellPnl===null?"n/a":fmt(h.meanRealizedSellPnl,4)+" "+quote]){
+          const td=document.createElement("td");td.textContent=value;tr.append(td);
+        }holdRows.append(tr);
+      }
+    }catch(err){
+      byId("holdout-count").textContent="Insufficient observations";
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent=err.message;tr.append(td);holdRows.append(tr);
+    }
     byId("message").classList.remove("error");
     byId("message").textContent=(state.source==="Synthetic sample"?"Synthetic data for demonstration.":"Imported local observations. No data was uploaded.")+" Fee and quantity-step assumptions are illustrative.";
     chart();
@@ -69,7 +83,8 @@ function render(){
 }
 function error(msg){const m=byId("message");m.textContent=msg;m.classList.add("error");}
 byId("config").addEventListener("submit",e=>{e.preventDefault();render();});
-byId("reset-sample").addEventListener("click",()=>{state.books=sample();state.source="Synthetic sample";byId("config").reset();render();});
+byId("holdout-split").addEventListener("change",render);
+byId("reset-sample").addEventListener("click",()=>{state.books=sample();state.source="Synthetic sample";byId("config").reset();byId("holdout-split").value="70";render();});
 byId("upload").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>2_000_000)throw Error("History file exceeds the 2 MB demo limit.");state.books=normalize(JSON.parse(await file.text()));state.source="Imported history";render();}catch(err){error(err.message||"Invalid history JSON.");}finally{e.target.value="";}});
 const journalState={data:sampleJournal(),source:"Synthetic browser example"};
 function renderJournal(){

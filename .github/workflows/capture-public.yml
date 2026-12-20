@@ -1,12 +1,23 @@
 name: Capture public market snapshots
 on:
   workflow_dispatch:
+    inputs:
+      observations:
+        description: 'Number of public observations (13 comparison / 48 holdout demonstration)'
+        required: true
+        type: choice
+        options:
+          - '13'
+          - '48'
+        default: '13'
 permissions:
   contents: read
 jobs:
   capture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 10
+    env:
+      CAPTURE_COUNT: ${{ inputs.observations }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,17 +26,20 @@ jobs:
         with:
           python-version: '3.12'
       - name: Collect bounded public snapshots
-        run: python -m nanotrade collect --symbol BTC-GBP --count 13 --interval 10 --db data/capture.sqlite3
+        run: |
+          case "$CAPTURE_COUNT" in 13|48) ;; *) exit 1 ;; esac
+          python -m nanotrade collect --symbol BTC-GBP --count "$CAPTURE_COUNT" --interval 5 --db data/capture.sqlite3
       - name: Export history for local import
-        run: python -m nanotrade history --symbol BTC-GBP --limit 13 --db data/capture.sqlite3 --json > data/history.json
+        run: python -m nanotrade history --symbol BTC-GBP --limit "$CAPTURE_COUNT" --db data/capture.sqlite3 --json > data/history.json
       - name: Check export is usable
         run: |
           python - <<'PY'
-          import json
+          import json, os
           from pathlib import Path
           history = json.loads(Path("data/history.json").read_text())
-          if len(history) < 13:
-              raise SystemExit("Fewer than 13 unique observations; run finished without a full comparison sample")
+          count = int(os.environ["CAPTURE_COUNT"])
+          if len(history) < count:
+              raise SystemExit("Fewer than requested unique observations; run finished without a complete sample")
           print(f"Exported {len(history)} unique public observations")
           PY
       - uses: actions/upload-artifact@v4
