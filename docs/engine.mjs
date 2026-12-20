@@ -108,3 +108,13 @@ export function compare(books,options) {
   if(books.length<comparisonMinimum)throw Error("Comparison requires at least 13 observations.");
   return Object.fromEntries(strategies.map(benchmark=>[benchmark,replay(books,{...options,benchmark})]));
 }
+export function quality(books,gapSeconds){
+  if(!books.length || !Number.isFinite(gapSeconds) || gapSeconds<=0)throw Error("Invalid quality inputs.");
+  const gaps=books.slice(1).map((b,i)=>(b.timestamp-books[i].timestamp)/1000);
+  if(gaps.some(x=>x<=0))throw Error("Nonchronological observations.");
+  const median=values=>{const a=[...values].sort((x,y)=>x-y),i=Math.floor(a.length/2);return a.length%2?a[i]:(a[i-1]+a[i])/2};
+  const spreads=books.map(b=>(b.asks[0].price-b.bids[0].price)/mid(b)*10000);
+  return {observations:books.length,spanSeconds:(books.at(-1).timestamp-books[0].timestamp)/1000,
+    medianGap:gaps.length?median(gaps):null,maxGap:gaps.length?Math.max(...gaps):null,
+    gapsOver:gaps.filter(x=>x>gapSeconds).length,medianSpread:median(spreads),maxSpread:Math.max(...spreads)};
+}
