@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {sample,replay,normalize} from "../docs/engine.mjs";
+import {sample,replay,normalize,compare,strategies} from "../docs/engine.mjs";
 const opts={benchmark:"buy-hold",cash:100,feeBps:10,gapSeconds:300};
 test("sample is chronological and deterministic",()=>{
   const books=sample();assert.equal(books.length,48);
@@ -28,4 +28,19 @@ test("history export normalization rejects duplicates and crossed books",()=>{
   const second={...row,timestamp_utc:"2026-01-01T12:01:00Z"};
   assert.equal(normalize([second,row])[0].timestamp,Date.parse(row.timestamp_utc));
   assert.throws(()=>normalize([row,{...second,bids:[{price:"101",quantity:"0.2"}]}]));
+});
+
+test("all fixed strategies use the same sample and nonnegative balances",()=>{
+  const books=sample(),all=compare(books,opts);
+  assert.deepEqual(Object.keys(all),strategies);
+  assert.deepEqual(all,compare(books,opts));
+  for(const result of Object.values(all)){
+    assert.equal(result.points.length,books.length);
+    assert.ok(result.points.every(point=>point.cash>=0&&point.units>=0));
+  }
+  assert.equal(all.cash.final,100);
+  assert.ok(all.rebalance.fills.length>0);
+});
+test("comparison rejects insufficient data",()=>{
+  assert.throws(()=>compare(sample().slice(0,12),opts),/13 observations/);
 });

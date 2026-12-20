@@ -15,7 +15,7 @@
     <div class="panel-head"><h2 id="setup-title">Experiment</h2><span id="source-label" class="source">Synthetic sample · BTC/GBP</span></div>
     <form id="config">
       <div class="fields">
-        <label>Benchmark<select id="benchmark"><option value="cash">Cash only</option><option value="buy-hold" selected>Buy and hold</option></select></label>
+        <label>Strategy / benchmark<select id="benchmark"><option value="cash">Cash only</option><option value="buy-hold" selected>Buy and hold</option><option value="rebalance">50/50 rebalance</option><option value="trend">Trend following</option><option value="mean-reversion">Mean reversion</option></select></label>
         <label>Virtual cash<input id="cash" type="number" min="0.01" max="1000000000" step="0.01" value="100" required></label>
         <label>Fee per fill (bps)<input id="fee" type="number" min="0" max="10000" step="0.1" value="10" required></label>
         <label>Max gap (seconds)<input id="gap" type="number" min="1" max="86400" value="300" required></label>
@@ -38,6 +38,11 @@
     <div class="panel-head"><h2>Marked equity</h2><span id="observations" class="muted">— observations</span></div>
     <div class="chart-shell"><canvas id="plot" aria-label="Simulated portfolio equity compared with starting cash" role="img"></canvas></div>
     <div class="legend"><span><i class="dot equity-dot"></i> Portfolio</span><span><i class="dot cash-dot"></i> Starting cash</span><span id="window" class="time-range"></span></div>
+  </section>
+  <section class="panel comparison">
+    <div class="panel-head"><h2>Strategy comparison</h2><span class="muted">Same observations · Same costs</span></div>
+    <div class="scroll-table"><table><thead><tr><th>Policy</th><th>Marked equity</th><th>Return</th><th>Drawdown</th><th>Fees</th><th>Fills</th></tr></thead><tbody id="comparison-rows"></tbody></table></div>
+    <p class="note" id="comparison-note">Fixed illustrative rules; not a ranking or proof of a profitable edge.</p>
   </section>
   <section class="panel execution"><div class="panel-head"><h2>Execution journal</h2><span id="expiry" class="muted"></span></div>
     <div class="scroll-table"><table><thead><tr><th>Observation</th><th>Side</th><th>Units</th><th>Quote value</th><th>Fee</th></tr></thead><tbody id="fills"></tbody></table></div>

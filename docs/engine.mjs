@@ -37,32 +37,74 @@ export function sample() {
     return {symbol:"BTC-GBP",region:"UK",timestamp_utc:new Date(t).toISOString(), bids:levels(-1), asks:levels(1)};
   }));
 }
+export const strategies = ["cash","buy-hold","rebalance","trend","mean-reversion"];
+export const comparisonMinimum = 13;
+const mid = b => (b.bids[0].price+b.asks[0].price)/2;
+function target(book,cash,units,exposure,tolerance=0) {
+  const value=units*mid(book), total=cash+value;
+  if(total<=0 || Math.abs(value/total-exposure)<=tolerance) return null;
+  const difference=exposure*total-value;
+  if(difference>0 && cash>0) return {side:"buy",fraction:Math.min(1,difference/cash)};
+  if(difference<0 && value>0) return {side:"sell",fraction:Math.min(1,-difference/value)};
+  return null;
+}
+function makePolicy(name) {
+  const window=[];
+  return (i,book,cash,units) => {
+    if(name==="cash")return null;
+    if(name==="buy-hold")return i===0?{side:"buy",fraction:1}:null;
+    if(name==="rebalance")return target(book,cash,units,.5,.05);
+    const current=mid(book);
+    if(name==="trend"){
+      window.push(current);if(window.length>12)window.shift();
+      if(window.length<12)return null;
+      const fast=window.slice(-5).reduce((a,b)=>a+b,0)/5;
+      const slow=window.reduce((a,b)=>a+b,0)/12;
+      return target(book,cash,units,fast>slow?1:0,.05);
+    }
+    if(window.length<10){window.push(current);return null;}
+    const mean=window.reduce((a,b)=>a+b,0)/10;
+    window.shift();window.push(current);
+    const change=(current-mean)/mean;
+    return change<=-.01?target(book,cash,units,.5,.05):change>=.01?target(book,cash,units,0,.05):null;
+  };
+}
 export function replay(books,{benchmark,cash,feeBps,gapSeconds}) {
-  if (!["cash","buy-hold"].includes(benchmark) || !positive(cash) || cash>1e9 || !Number.isFinite(feeBps) || feeBps<0 || feeBps>10000 || !Number.isInteger(gapSeconds) || gapSeconds<=0 || gapSeconds>86400) throw Error("Check the experiment inputs.");
+  if (!strategies.includes(benchmark) || !positive(cash) || cash>1e9 || !Number.isFinite(feeBps) || feeBps<0 || feeBps>10000 || !Number.isInteger(gapSeconds) || gapSeconds<=0 || gapSeconds>86400) throw Error("Check the experiment inputs.");
   const rate=feeBps/10000, initial=cash, step=1e-8, fills=[],points=[];
-  let units=0, fees=0, peak=initial, drawdown=0, expired=0, unfilled=0;
+  let units=0, fees=0, peak=initial, drawdown=0, expired=0, unfilled=0, pending=null;
+  const policy=makePolicy(benchmark);
   books.forEach((book,i)=>{
-    if (benchmark==="buy-hold" && i===1) {
-      if (book.timestamp-books[0].timestamp>gapSeconds*1000) expired++;
+    if (pending) {
+      if (book.timestamp-books[i-1].timestamp>gapSeconds*1000) expired++;
       else {
-        let gross=0, cost=0, bought=0;
-        for (const level of book.asks) {
-          const budget=Math.max(0,cash-gross-cost);
-          let qty=Math.floor(Math.min(level.quantity,budget/(level.price*(1+rate)))/step)*step;
-          if (qty*level.price*(1+rate)>budget) qty=Math.max(0,qty-step);
-          const value=qty*level.price, fee=value*rate;
-          gross+=value;cost+=fee;bought+=qty;
+        const buy=pending.side==="buy", levels=buy?book.asks:book.bids;
+        let remaining=(buy?cash:units)*pending.fraction,gross=0,cost=0,filled=0;
+        for (const level of levels) {
+          const capacity=buy?remaining/(level.price*(1+rate)):remaining;
+          let qty=Math.floor(Math.min(level.quantity,Math.max(0,capacity))/step)*step;
+          if ((buy?qty*level.price*(1+rate):qty)>remaining) qty=Math.max(0,qty-step);
+          const value=qty*level.price,fee=value*rate;
+          remaining-=buy?value+fee:qty;
+          gross+=value;cost+=fee;filled+=qty;
         }
-        if (bought>0) {
-          cash=Math.max(0,cash-gross-cost); units+=bought; fees+=cost;
-          fills.push({timestamp:book.timestamp,side:"Buy",quantity:bought,gross,fee:cost});
+        if (filled>0) {
+          cash=Math.max(0,buy?cash-gross-cost:cash+gross-cost);
+          units=Math.max(0,buy?units+filled:units-filled);
+          fees+=cost;
+          fills.push({timestamp:book.timestamp,side:buy?"Buy":"Sell",quantity:filled,gross,fee:cost});
         } else unfilled++;
       }
     }
     const equity=cash+units*book.bids[0].price;
     peak=Math.max(peak,equity);drawdown=Math.max(drawdown,(peak-equity)/peak*100);
-    points.push({timestamp:book.timestamp,equity});
+    points.push({timestamp:book.timestamp,equity,cash,units});
+    pending=policy(i,book,cash,units);
   });
   const final=points.at(-1).equity;
   return {points,final,initial,returnPct:(final-initial)/initial*100,drawdown,fees,fills,expired,unfilled};
+}
+export function compare(books,options) {
+  if(books.length<comparisonMinimum)throw Error("Comparison requires at least 13 observations.");
+  return Object.fromEntries(strategies.map(benchmark=>[benchmark,replay(books,{...options,benchmark})]));
 }
