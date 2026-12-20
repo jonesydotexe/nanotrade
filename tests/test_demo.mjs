@@ -101,3 +101,10 @@ test("history rejects ambiguous numeric and timezone formats",()=>{
     assert.throws(()=>normalize([row,{...second,bids:[{price:value,quantity:"1"}]}]));
   }
 });
+
+test("single-character history and journal assets remain consistent with Python",()=>{
+  const row={symbol:"W-GBP",region:"UK",timestamp_utc:"2026-01-01T12:00:00Z",bids:[{price:"99",quantity:"1"}],asks:[{price:"100",quantity:"1"}]};
+  assert.equal(normalize([row,{...row,timestamp_utc:"2026-01-01T12:01:00Z"}]).length,2);
+  const journal=structuredClone(journalFixture);journal.symbol="W-GBP";journal.paper.symbol="W-GBP";
+  assert.equal(parseJournal(journal).symbol,"W-GBP");
+});

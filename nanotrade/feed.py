@@ -52,10 +52,10 @@ class OrderBook:
 def symbol_code(symbol):
     if not isinstance(symbol, str):
         raise FeedError("invalid symbol")
-    normalized = symbol.upper().replace("/", "-")
-    if not re.fullmatch(r"[A-Z0-9]{2,12}-[A-Z0-9]{2,12}", normalized):
+    # Single-letter asset codes exist; validate raw ASCII before normalization.
+    if not re.fullmatch(r"[A-Za-z0-9]{1,12}[-/][A-Za-z0-9]{1,12}", symbol):
         raise FeedError("expected a symbol such as BTC-GBP")
-    return normalized
+    return symbol.upper().replace("/", "-")
 
 
 def positive_decimal(value):

@@ -23,6 +23,7 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - run: node --test tests/test_demo.mjs tests/test_scanner.mjs
+      - run: node tools/validate_scan.mjs tests/fixtures/public-scan-shape.json
       - run: 'python -m pip install --only-binary=:all: --no-deps -r requirements-ci.txt'
       - run: python -m pip check
       - run: python -m playwright install --with-deps chromium

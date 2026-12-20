@@ -9,7 +9,7 @@ const near=(a,b)=>Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
 
 export function parseJournal(raw){
   if(!raw||raw.mode!=="paper"||(raw.schema_version!==undefined&&raw.schema_version!==1)||!strategies.includes(raw.strategy)||!["completed","aborted","interrupted"].includes(raw.status))invalid();
-  if(typeof raw.symbol!=="string"||!/^[A-Z0-9]{2,12}-[A-Z0-9]{2,12}$/.test(raw.symbol))invalid();
+  if(typeof raw.symbol!=="string"||!/^[A-Z0-9]{1,12}-[A-Z0-9]{1,12}$/.test(raw.symbol))invalid();
   const requested=integer(raw.requested,2,120),attempted=integer(raw.attempted,0,requested),observations=integer(raw.observations,0,attempted),duplicates=integer(raw.duplicates,0,attempted-observations);
   integer(raw.inserted,0,observations);integer(raw.interval_seconds,2,60);
   if(raw.status==="completed"&&(attempted!==requested||observations+duplicates!==attempted||raw.error!==null))invalid();

@@ -41,6 +41,24 @@ class ScannerTests(unittest.TestCase):
             ticker_rows(payload,pairs,NOW+60001)
         self.assertEqual(ticker_rows({**payload,"data":[{**QUOTE,"ask":None}]},pairs,NOW)[1]["BTC-GBP"],[None,None,None])
 
+    def test_short_asset_codes_join_without_losing_constraints(self):
+        pairs = {"W/GBP": {**PAIR, "base": "W"},
+                 "S/GBP": {**PAIR, "base": "S"}}
+        rows = [{**QUOTE, "symbol": "W/GBP"}, {**QUOTE, "symbol": "S-GBP"},
+                {**QUOTE, "symbol": "W/USD"}]
+        data = collect_scan(0, get=lambda path: pairs if path == PAIR_PATH else
+                            {"data": rows, "metadata": {"timestamp": NOW}},
+                            sleep=lambda _: None, clock=lambda: NOW / 1000)
+        self.assertEqual([row[0] for row in data[4]], ["S-GBP", "W-GBP"])
+        self.assertTrue(all(row[6:9] == ["49990", "50000", "0"] for row in data[4]))
+        bad = {"W/GBP": {**PAIR, "base": "W"}, "W-GBP": {**PAIR, "base": "W"}}
+        with self.assertRaisesRegex(FeedError, "pair configuration: .*duplicate"):
+            collect_scan(0, get=lambda _: bad)
+        with self.assertRaisesRegex(FeedError, "public tickers: unsupported ticker identifier"):
+            collect_scan(0, get=lambda path: pairs if path == PAIR_PATH else
+                         {"data": [{**QUOTE, "symbol": "../bad"}], "metadata": {"timestamp": NOW}},
+                         sleep=lambda _: None, clock=lambda: NOW / 1000)
+
     def test_bounded_collection_and_array_only_export(self):
         calls=[]
         def get(path):

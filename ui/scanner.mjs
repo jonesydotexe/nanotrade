@@ -1,7 +1,7 @@
 /* Array-only scan format and exact fixed-point integer affordability estimates. */
 const S=10n**18n;
 const dec=/^(?:0|[1-9][0-9]{0,23})(?:\.[0-9]{1,18})?$/;
-const sym=/^[A-Z0-9]{2,12}-GBP$/;
+const sym=/^[A-Z0-9]{1,12}-GBP$/;
 function fixed(value,zero=false){
   if(typeof value!=="string"||!dec.test(value))throw Error("Invalid decimal field.");
   const [a,b=""]=value.split(".");

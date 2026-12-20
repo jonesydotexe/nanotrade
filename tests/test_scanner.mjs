@@ -44,3 +44,12 @@ test("reject malformed, duplicate, wrong region and oversized data",()=>{
     JSON.stringify(["nanotrade-scan-v1","UK",Date.now()+60000,t,[row]])
   ])assert.throws(()=>parseScan(invalid));
 });
+
+test("single-character asset codes use the same bounded import and estimate",()=>{
+  const w=normalizeScan(payload([["W-GBP",...row.slice(1)]])).rows[0];
+  assert.equal(w.symbol,"W-GBP");
+  assert.equal(estimate(w,"0.51","7","10").status,"Within budget");
+  for(const symbol of ["-GBP","$BTC-GBP","W/GBP","W-GBP/extra","ß-GBP","ABCDEFGHIJKLM-GBP"]){
+    assert.throws(()=>normalizeScan(payload([[symbol,...row.slice(1)]])));
+  }
+});

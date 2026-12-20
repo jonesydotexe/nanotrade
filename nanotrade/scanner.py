@@ -53,7 +53,10 @@ def catalogue(payload):
             raise FeedError("invalid pair configuration")
         if row.get("quote") != "GBP":
             continue
-        symbol = symbol_code(key)
+        try:
+            symbol = symbol_code(key)
+        except FeedError as exc:
+            raise FeedError("unsupported GBP pair identifier in configuration") from exc
         if symbol != f"{row.get('base')}-GBP" or row.get("status") not in ("active", "inactive"):
             raise FeedError("inconsistent GBP pair")
         if row["status"] != "active":
@@ -82,7 +85,10 @@ def ticker_rows(payload, pairs, now_ms):
     for row in rows:
         if not isinstance(row, dict):
             raise FeedError("invalid ticker row")
-        symbol = symbol_code(row.get("symbol"))
+        try:
+            symbol = symbol_code(row.get("symbol"))
+        except FeedError as exc:
+            raise FeedError("unsupported ticker identifier in public catalogue") from exc
         if symbol not in pairs:
             continue
         if row.get("region") != "UK" or symbol in quotes:
@@ -118,15 +124,24 @@ def collect_scan(depth_books=3, *, get=get_public, fetch=fetch_order_book,
                  sleep=time.sleep, clock=time.time):
     if type(depth_books) is not int or not 0 <= depth_books <= MAX_DEPTH_BOOKS:
         raise FeedError("depth book count must be 0–5")
-    pairs = catalogue(get(PAIR_PATH))
+    try:
+        pairs = catalogue(get(PAIR_PATH))
+    except FeedError as exc:
+        raise FeedError(f"pair configuration: {exc}") from exc
     sleep(1.1)
-    stamp, quotes = ticker_rows(get(TICKER_PATH), pairs, int(clock() * 1000))
+    try:
+        stamp, quotes = ticker_rows(get(TICKER_PATH), pairs, int(clock() * 1000))
+    except FeedError as exc:
+        raise FeedError(f"public tickers: {exc}") from exc
     # Alphabetical sample, not a recommendation or opportunity ranking.
     selected = sorted(k for k, v in quotes.items() if v[0] is not None)[:depth_books]
     depth = {}
     for symbol in selected:
         sleep(1.1)
-        book = fetch(symbol, 5)
+        try:
+            book = fetch(symbol, 5)
+        except FeedError as exc:
+            raise FeedError(f"sampled order book {symbol}: {exc}") from exc
         if (book.symbol != symbol or book.region != "UK"
                 or abs(book.timestamp_ms - stamp) > 60_000):
             raise FeedError("inconsistent or too-distant depth snapshot")

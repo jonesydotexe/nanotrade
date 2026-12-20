@@ -2,7 +2,7 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v1.1.0 candidate — nanostakes research scanner and tutorial
+## v1.1.1 candidate — public scanner symbol compatibility and validation
 
 [Dashboard](https://jonesydotexe.github.io/nanotrade/) ·
 [Documentation](https://jonesydotexe.github.io/nanotrade/docs/)
@@ -226,7 +226,8 @@ after the owner merges it. This requests UK pair settings and tickers once each,
 then up to five order books in alphabetical order with at least 1.1 seconds
 between completed requests. Any failed request or validation aborts the export;
 there is no retry burst, scheduling or account access. Import the file through
-the Market scanner view. The array schema is
+the Market scanner view. The capture workflow runs the exact dashboard import
+parser and virtual cost calculation before uploading an artifact. The array schema is
 `["nanotrade-scan-v1","UK",captured_ms,ticker_ms,rows]`. Each row contains
 `[symbol,base_step,quote_step,min_base,max_base,min_quote,bid,ask,quote_volume_24h,depth]`,
 where a missing quote is three nulls and depth is null or
