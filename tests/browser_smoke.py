@@ -50,10 +50,13 @@ def main():
                             route.continue_()
                 page.route("**/*", route_request)
                 page.goto(url + "/nanotrade/")
-                expect(page).to_have_url(url + "/nanotrade/docs/")
+                expect(page).to_have_url(url + "/nanotrade/")
                 expect(page.locator('#observations')).to_have_text('48 observations')
-                # Bookmarks to the original URL must keep working.
-                page.goto(url + "/nanotrade/docs/")
+                page.get_by_role("link", name="Documentation", exact=True).click()
+                expect(page).to_have_url(url + "/nanotrade/docs/")
+                expect(page.get_by_role("heading", name="Documentation", exact=True)).to_be_visible()
+                page.get_by_role("link", name="Dashboard", exact=True).click()
+                expect(page).to_have_url(url + "/nanotrade/")
                 expect(page.locator('#observations')).to_have_text('48 observations')
                 # The CSP must prevent even same-origin network fetches.
                 assert page.evaluate("""async () => {
@@ -150,13 +153,42 @@ def main():
                 assert page.locator("#journal-source").inner_text() == "Synthetic browser example"
                 page.get_by_role("button", name="Market replay").click()
                 assert page.locator("#quality-span").inner_text() == "47.0 min"
+                # Scanner: sample, budget filter, invalid import retention, then real-shape synthetic fixture.
+                page.get_by_role("button", name="Market scanner").click()
+                expect(page.locator("#scan-count")).to_have_text("5")
+                expect(page.locator("#scan-fits")).to_have_text("1")
+                page.fill("#scan-budget","7")
+                page.get_by_role("button",name="Evaluate budget").click()
+                expect(page.locator("#scan-fits")).to_have_text("4")
+                page.locator("#scan-affordable").check()
+                assert page.locator("#scan-rows tr").count()==4
+                page.locator("#scan-upload").set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b'{"x":1,"x":2}'})
+                expect(page.locator("#scan-message")).to_have_text(re.compile("Import rejected"))
+                expect(page.locator("#scan-fits")).to_have_text("4")
+                fixture_scan = (ROOT / "tests/fixtures/public-scan-shape.json").read_bytes()
+                page.locator("#scan-upload").set_input_files({"name":"scan.json","mimeType":"application/json","buffer":fixture_scan})
+                expect(page.locator("#scan-source")).to_have_text("Imported recorded scan")
+                expect(page.locator("#scan-count")).to_have_text("2")
+                page.get_by_role("button",name="Reset synthetic example").click()
+                expect(page.locator("#scan-source")).to_have_text("Synthetic example")
+                page.get_by_role("button",name="Tutorial").click()
+                expect(page.locator("#lesson-progress")).to_have_text("Lesson 1 / 6 · 0 correct")
+                page.get_by_role("radio",name="Only hypothetical calculations change").check()
+                page.get_by_role("button",name="Check answer").click()
+                expect(page.locator("#lesson-progress")).to_have_text("Lesson 1 / 6 · 1 correct")
+                page.get_by_role("button",name="Next lesson").click()
+                expect(page.locator("#lesson-progress")).to_have_text("Lesson 2 / 6 · 1 correct")
+                page.get_by_role("button",name="Open market scanner").click()
+                expect(page.locator("#scanner-view")).to_be_visible()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.get_by_role("button",name="Market replay").click()
                 assert not errors, errors
                 assert not external, external
                 assert not legacy_assets, legacy_assets
-                assert {p.rsplit("/",1)[-1] for p in asset_paths} == {"styles.css","demo.mjs","engine.mjs","journal.mjs"}
+                assert {p.rsplit("/",1)[-1] for p in asset_paths} == {"styles.css","demo.mjs","engine.mjs","journal.mjs","scanner.mjs","workbench.mjs"}
                 assert len({p.rsplit("/",1)[0] for p in asset_paths}) == 1
                 page.close()
-                print(f"{width}x{height}: root entry, direct app, replay, reset, import, validation, no overflow or external requests")
+                print(f"{width}x{height}: dashboard/docs, replay/journal, scanner/tutorial, validation, no overflow or external requests")
             browser.close()
     finally:
         server.shutdown()

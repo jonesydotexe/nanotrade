@@ -2,12 +2,16 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v1.0.0 — educational research MVP
+## v1.1.0 candidate — nanostakes research scanner and tutorial
 
-[Open the research lab](https://jonesydotexe.github.io/nanotrade/) (the original
-[direct app URL](https://jonesydotexe.github.io/nanotrade/docs/) remains valid).
-The release candidate includes a fixed, same-origin root entry; live deployment
-verification and the owner merge remain required.
+[Dashboard](https://jonesydotexe.github.io/nanotrade/) ·
+[Documentation](https://jonesydotexe.github.io/nanotrade/docs/)
+
+v1.0 was merged and its public research dashboard was verified. In this
+candidate the root is the dashboard itself, and /docs/ is a dedicated
+documentation page with reciprocal navigation. The repository stays singular
+(nanotrade); no rename or Pages settings change. Previously cached full bundles
+are retained. v1.1 needs CI, owner review and live acceptance.
 
 Public UK Revolut X order-book snapshots and append-only local SQLite history. Python 3.11+; no external Python
 dependencies. Start in the repository root:
@@ -186,18 +190,19 @@ files are not sent anywhere or persisted by the page. Python remains canonical.
 
 ## Browser demo (GitHub Pages)
 
-Static, mobile-friendly demo in `docs/`, with System, Light and Dark theme selection (session-only; System follows your device), with a five-policy comparison, clearly labelled synthetic
+Static, mobile-friendly dashboard at the project root, with System, Light and Dark theme selection (session-only; System follows your device), with a five-policy comparison, clearly labelled synthetic
 sample and optional import of local `history --json` output. The file is
 read locally in your browser and not uploaded. No network market requests or
 authentication from the demo. The browser model uses approximate floating
 point arithmetic; the Python CLI uses Decimal and remains canonical.
 
-The Pages index references a content-addressed static asset bundle. After changing the four UI source files in docs/, run `python tools/bundle_ui.py --write` and commit the new bundle and index together (CI verifies them). Do not overwrite previous bundles; older cached HTML may still reference them. This has no runtime build or new network dependency.
+The dashboard and documentation reference a content-addressed asset bundle. Edit the canonical source files in `ui/`, then run `python tools/bundle_ui.py --write` and commit the new bundle plus both index files (CI verifies them). Previous bundles and legacy unversioned files under docs/ are retained byte-for-byte; cached pages may still reference them. There is no runtime build or new network dependency.
 
 Run locally from the repository root with
-`python -m http.server 8000 --directory docs`, then visit
-`http://localhost:8000`. GitHub Pages can serve `main` / `docs` after merge;
-repository administrators must enable Pages from the repository settings.
+`python -m http.server 8000`, then visit
+`http://localhost:8000/` for the dashboard or `http://localhost:8000/docs/`
+for documentation. GitHub Pages should serve `main` / `(root)` after merge;
+no change to the existing root-based deployment is required.
 
 ## Boundaries
 
@@ -206,6 +211,43 @@ repository administrators must enable Pages from the repository settings.
 - No automated execution or financial recommendations.
 - Tests use synthetic fixtures and mock network calls; they do not trade.
 - Do not store personal balances or credentials in this repository.
+
+## Nanostakes market scanner (v1.1 candidate)
+
+The scanner starts with explicitly synthetic examples. It accepts only an
+array-only JSON recording from the public UK configuration/ticker collector:
+
+```sh
+python -m nanotrade scan --depth-books 3 > scan.json
+```
+
+Or use the manual [public scan workflow](https://github.com/jonesydotexe/nanotrade/actions/workflows/scan-public.yml)
+after the owner merges it. This requests UK pair settings and tickers once each,
+then up to five order books in alphabetical order with at least 1.1 seconds
+between completed requests. Any failed request or validation aborts the export;
+there is no retry burst, scheduling or account access. Import the file through
+the Market scanner view. The array schema is
+`["nanotrade-scan-v1","UK",captured_ms,ticker_ms,rows]`. Each row contains
+`[symbol,base_step,quote_step,min_base,max_base,min_quote,bid,ask,quote_volume_24h,depth]`,
+where a missing quote is three nulls and depth is null or
+`[book_timestamp_ms,bid_top5_quote_notional,ask_top5_quote_notional]`.
+Decimal fields are strings; import is limited by type, timestamps, row count,
+precision, byte count and nesting, rejects duplicate symbols and all objects.
+
+The browser estimates a minimum base increment multiple satisfying both
+minima and the recorded best ask, rounding quote cost and assumed fee up to
+the configured quote increment with exact integer arithmetic. This is a
+conservative *model*, not exchange validation: book quantity at the best ask,
+future pricing, partial fills, account-specific constraints and fee rounding
+are not verified. Depth is a top-five recorded aggregate for selected pairs,
+not an estimate of executable quantity. No quote or incompatible constraints
+means no affordability result. Even a within-budget estimate is not a trade
+recommendation. The import's capture time is always visible and its
+provenance cannot be independently established.
+
+Six tutorial lessons cover the virtual bankroll, bid/ask spread, minimum
+constraints, data quality, strategy comparison and virtual journal. Answers,
+filters, bankroll and theme are in browser memory only.
 
 ## Roadmap
 
@@ -219,8 +261,8 @@ repository administrators must enable Pages from the repository settings.
 8. Reliability hardening and documented [threat model](THREAT_MODEL.md) (this milestone).
 9. MVP acceptance, live public-capture verification, theme selection and toolchain refresh (v0.9).
    - v0.9.1: fix mixed cached CSS/JS in Pages with a content-addressed complete UI bundle; deploy and verify before v1.0.
-10. v1.0 educational research MVP (release candidate; see acceptance evidence).
-11. v1.1 nanostakes market scanner (planned after v1.0): UK GBP pair configuration, minimum-size and step validation, spread and displayed depth comparisons, simulated budget/cost filtering. Public GETs only; no exchange authentication or order execution. Review the expanded public-data boundary before implementation.
+10. v1.0 educational research MVP (merged; live deployment verified, formal tag verification pending).
+11. v1.1 nanostakes market scanner and interactive tutorial (candidate): UK GBP pair configuration, minimum-size and step validation, spread and displayed depth comparisons, simulated budget/cost filtering, six local lessons. Public GETs only; no exchange authentication or order execution. See [v1.1 acceptance](V11_ACCEPTANCE.md).
 12. Any external integration requires a separate review (proposed).
 
 No strategy has demonstrated a positive edge.
@@ -231,7 +273,7 @@ See [THREAT_MODEL.md](THREAT_MODEL.md) for the risk register, trust boundaries,
 security controls and required acceptance evidence. See [SECURITY.md](SECURITY.md)
 for reporting guidance. The owner authorized preparation of the v1.0 release PR, not automatic merge, release publication or private integration. See [MVP_ACCEPTANCE.md](MVP_ACCEPTANCE.md) for observed evidence and the release/rollback checklist.
 
-Before v1.0 or any integration with another project or service:
+Before any new release or integration with another project or service:
 - Reconcile and document the trust boundaries, threat model and abuse cases.
 - Audit imported data validation, public API integrity, local data handling,
   GitHub Actions supply chain, access permissions and deployment.

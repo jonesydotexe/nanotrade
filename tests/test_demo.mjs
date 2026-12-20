@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {sample,replay,normalize,compare,strategies} from "../docs/engine.mjs";
+import {sample,replay,normalize,compare,strategies} from "../ui/engine.mjs";
 const opts={benchmark:"buy-hold",cash:100,feeBps:10,gapSeconds:300};
 test("sample is chronological and deterministic",()=>{
   const books=sample();assert.equal(books.length,48);
@@ -46,8 +46,8 @@ test("comparison rejects insufficient data",()=>{
 });
 
 import {readFileSync} from "node:fs";
-import {parseJournal,sampleJournal} from "../docs/journal.mjs";
-import {quality} from "../docs/engine.mjs";
+import {parseJournal,sampleJournal} from "../ui/journal.mjs";
+import {quality} from "../ui/engine.mjs";
 const journalFixture=JSON.parse(readFileSync(new URL("./fixtures/synthetic-paper.json",import.meta.url),"utf8"));
 test("Python-generated synthetic journal imports and legacy schema is supported",()=>{
   const report=parseJournal(journalFixture);
@@ -73,7 +73,7 @@ test("quality reports observation gaps and spread",()=>{
   assert.ok(q.medianSpread>0);
 });
 
-import {describe,holdout} from "../docs/engine.mjs";
+import {describe,holdout} from "../ui/engine.mjs";
 test("disjoint chronological holdout restarts fixed policies",()=>{
   const books=sample(),report=holdout(books,opts);
   assert.equal(report.development.observations,33);

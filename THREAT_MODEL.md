@@ -1,4 +1,4 @@
-# NanoTrade v1.0 candidate — threat model and release gates
+# NanoTrade v1.1 candidate — threat model and release gates
 
 Status: engineering assessment for the public-data research MVP, 20 December
 2026. Not an independent penetration test, certification, trading-system
@@ -9,7 +9,7 @@ those documented risks and authorized release-PR preparation on 20 December
 
 ## Scope and invariants
 
-- Public UK order-book snapshot GETs only; no authentication, account access,
+- Public UK order-book snapshot, pair configuration and ticker GETs only; no authentication, account access,
   wallet, private data, order submission, perpetuals, leverage or borrowing.
 - Local CLI and SQLite snapshot store; separately hosted static research page.
 - Virtual spot portfolios and journal reports. The browser uses approximate
@@ -71,7 +71,13 @@ Impact and likelihood are qualitative judgments, not measured probabilities.
 | T09 | Cross-project integration widens privileges or data access | No integration in this MVP candidate. No cross-project tokens, secrets, or shared execution pipeline introduced. | Separate review required for integration, shared origin, routing, embeds or new permissions. |
 | T10 | Mixed cached HTML and stale CSS/JS after a deployment; incorrect controls or old security behavior | v0.9.1 content-addressed full UI bundles, index references checked in CI, preserve prior bundles; browser regression rejects legacy-path requests | CDN or stale HTML may still show earlier whole versions; verify deployed bundle and behavior after merge. Live v0.9.1 theme and exact artifact import verified; repeat after the v1.0 root-entry change. |
 
-| T11 | Wrong project entry point or navigation to an unexpected destination | Fixed relative root redirect to ./docs/ and fallback link; no query-derived URL or script; restrictive CSP; nested project-path browser regression | A cached README may still display until refresh; verify root URL after deployment. Prior direct URL remains available. |
+| T11 | Wrong project entry point or navigation to an unexpected destination | Root dashboard and fixed relative navigation to ./docs/ and ../; no query-derived URL or script; restrictive CSP; nested project-path browser regression | A cached README or root redirect may still display until refresh; verify both routes after deployment. |
+
+| T12 | Wrong or stale pair constraints/quotes; misleading affordability | Fixed UK GET paths, region and active GBP join, strict bounds/unique keys, synchronized capture window, exact BigInt increment arithmetic, assumed fee and rounded-up costs, historical labels | Public config has no independent authenticity guarantee or explicit resolved-region field; ticker row UK checked. Best-ask size and account-specific constraints unverified. No current order eligibility claim. |
+| T13 | Scanner import injection or ambiguity; arithmetic abuse | Array-only format; reject all objects, invalid shape, duplicate symbols, overlong and deeply nested data, out-of-range decimals and timestamps; text-only table rendering; invalid imports retain previous valid data | Imported source cannot be independently authenticated; finite limits are defensive, not proof against all resource abuse. |
+| T14 | Tutorial or rankings encourage real trading | Synthetic examples, descriptive sort labels and no predicted edge, no recommendations or execution controls; quizzes distinguish virtual results from actual trading | Users may still misinterpret estimates; no financial advice, no guarantee of comprehension. |
+| T15 | Request amplification and partial scan | Fixed per-run limit: pairs + tickers + up to five sampled books, >=1.1-second interval after completed requests, no retries or automatic browser traffic, fail closed on failed request and expired scan | Multiple operator-triggered processes can still exceed the venue limit; stop manually and respect rate limits. |
+| T16 | Dashboard/docs route mismatch or old cached entry | Fixed relative links, immutable full bundles shared by both pages, previous versions and legacy assets retained; nested-route regressions | Earlier cached root redirect may open docs first; both pages link to root. Deployment verification still required. |
 
 ## Evidence and review checklist
 
@@ -108,7 +114,8 @@ credential exposure, journal upload, ability to place orders, known exploitable
 high-impact vulnerability, unsafe data/permission change or failing required
 test. Revisit the model whenever introducing new integrations, data sources,
 permissions, dependencies, domain/hosting changes, accounts or order paths.
-A successful CI run does not remove these gates.
+A successful CI run does not remove these gates. The v1.1 public scanner
+acceptance gates and residual risks are in [V11_ACCEPTANCE.md](V11_ACCEPTANCE.md).
 
 ## References for hardening rationale
 
