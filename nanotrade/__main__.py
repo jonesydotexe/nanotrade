@@ -2,6 +2,7 @@
 import argparse
 from dataclasses import asdict
 import json
+import os
 import sys
 from contextlib import nullcontext
 from pathlib import Path
@@ -146,7 +147,7 @@ def main(argv=None):
                     if journal.resolve() == Path(args.db).resolve():
                         raise StoreError("journal path must differ from market database")
                     journal.parent.mkdir(parents=True, exist_ok=True)
-                with (journal.open("x", encoding="utf-8") if journal is not None else nullcontext()) as handle:
+                with (open(journal, "x", encoding="utf-8", opener=lambda path, flags: os.open(path, flags, 0o600)) if journal is not None else nullcontext()) as handle:
                     report = run_session(db=args.db, symbol=args.symbol, count=args.count,
                                          interval_seconds=args.interval, limit=args.limit,
                                          strategy=strategy, paper_config=config,

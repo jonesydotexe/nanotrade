@@ -89,3 +89,15 @@ test("undefined sell-event mean is not fabricated and bad split rejected",()=>{
   assert.throws(()=>holdout(sample().slice(0,15),opts));
   assert.throws(()=>holdout(sample(),opts,90));
 });
+
+test("history rejects ambiguous numeric and timezone formats",()=>{
+  const row={symbol:"BTC-GBP",region:"UK",timestamp_utc:"2026-01-01T12:00:00Z",bids:[{price:"99",quantity:"1"}],asks:[{price:"100",quantity:"1"}]};
+  const second={...row,timestamp_utc:"2026-01-01T12:01:00+00:00"};
+  assert.equal(normalize([row,second]).length,2);
+  for(const timestamp_utc of ["2026-01-01T12:01:00","2026-02-30T12:01:00Z","2026-01-01"]){
+    assert.throws(()=>normalize([row,{...second,timestamp_utc}]));
+  }
+  for(const value of ["0x63"," 99 ","1_000","Infinity"]){
+    assert.throws(()=>normalize([row,{...second,bids:[{price:value,quantity:"1"}]}]));
+  }
+});

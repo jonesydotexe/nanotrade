@@ -5,7 +5,8 @@ from pathlib import Path
 import sqlite3
 import time
 
-from .feed import FeedError, OrderBook, parse_order_book, symbol_code
+from .safejson import loads
+from .feed import MAX_BYTES, FeedError, OrderBook, parse_order_book, symbol_code
 
 SCHEMA_VERSION = 1
 APPLICATION_ID = 0x4E414E4F  # NANO
@@ -27,6 +28,7 @@ def _serialize(book):
 
 
 def _check_schema(conn, *, create=False):
+    conn.execute("PRAGMA trusted_schema = OFF")
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     app = conn.execute("PRAGMA application_id").fetchone()[0]
     if version == SCHEMA_VERSION and app == APPLICATION_ID:
@@ -58,7 +60,7 @@ def record_snapshot(path, book):
         raise StoreError("expected a validated order-book snapshot")
     try:
         payload = _serialize(book)
-        parsed = parse_order_book(json.loads(payload), book.symbol,
+        parsed = parse_order_book(loads(payload), book.symbol,
                                   now_ms=book.timestamp_ms)
         if parsed != book:
             raise StoreError("snapshot does not round-trip")
@@ -69,14 +71,16 @@ def record_snapshot(path, book):
             _check_schema(conn, create=True)
             key = (book.symbol, book.region, book.timestamp_ms)
             row = conn.execute("""
-                SELECT payload FROM snapshots
+                SELECT CASE WHEN length(CAST(payload AS BLOB)) <= ? THEN payload END FROM snapshots
                 WHERE symbol = ? AND region = ? AND timestamp_ms = ?
-            """, key).fetchone()
+            """, (MAX_BYTES, *key)).fetchone()
             if row is not None:
+                if row[0] is None:
+                    raise StoreError("existing snapshot exceeds bounds")
                 if row[0] != payload:
                     # Equivalent decimal formatting is not a market-data conflict.
                     try:
-                        previous = parse_order_book(json.loads(row[0]), book.symbol,
+                        previous = parse_order_book(loads(row[0]), book.symbol,
                                                     now_ms=book.timestamp_ms)
                     except (FeedError, ValueError) as exc:
                         raise StoreError("invalid existing snapshot") from exc
@@ -103,13 +107,15 @@ def read_history(path, symbol="BTC-GBP", limit=20):
         with closing(sqlite3.connect(uri, uri=True, timeout=5)) as conn:
             _check_schema(conn)
             rows = conn.execute("""
-                SELECT timestamp_ms, payload FROM snapshots
+                SELECT timestamp_ms, CASE WHEN length(CAST(payload AS BLOB)) <= ? THEN payload END FROM snapshots
                 WHERE symbol = ? AND region = 'UK'
                 ORDER BY timestamp_ms DESC LIMIT ?
-            """, (symbol, limit)).fetchall()
+            """, (MAX_BYTES, symbol, limit)).fetchall()
         books = []
         for timestamp, payload in rows:
-            book = parse_order_book(json.loads(payload), symbol, now_ms=timestamp)
+            if payload is None:
+                raise StoreError("stored snapshot exceeds bounds")
+            book = parse_order_book(loads(payload), symbol, now_ms=timestamp)
             if timestamp != book.timestamp_ms:
                 raise StoreError("database timestamp does not match payload")
             books.append(book)

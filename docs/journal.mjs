@@ -1,7 +1,7 @@
 import {sample,replay,strategies} from "./engine.mjs";
 const invalid=()=>{throw Error("Malformed or internally inconsistent paper journal.");};
 const num=(v,min=-1e50,max=1e50)=>{
-  if((typeof v!=="string"&&typeof v!=="number")||(typeof v==="string"&&!v.trim()))invalid();
+  if((typeof v!=="string"&&typeof v!=="number")||(typeof v==="string"&&(v.length>256||!/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(v))))invalid();
   const n=Number(v);if(!Number.isFinite(n)||n<min||n>max)invalid();return n;
 };
 const integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)invalid();return v;};

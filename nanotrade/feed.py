@@ -1,12 +1,13 @@
 """Strict, public-only Revolut X REST market snapshots."""
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-import json
 import re
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from .safejson import loads
 
 ORIGIN = "https://revx.revolut.com/api"
 MAX_BYTES = 1_048_576
@@ -92,7 +93,7 @@ def parse_order_book(payload, symbol="BTC-GBP", *, now_ms=None, max_age_ms=60_00
         timestamp = metadata["timestamp"]
         if metadata["region"] != "UK":
             raise FeedError("unexpected exchange region")
-        if type(timestamp) is not int or timestamp <= 0:
+        if type(timestamp) is not int or not 1 <= timestamp <= 253402300799999:
             raise FeedError("invalid timestamp")
         now_ms = int(time.time() * 1000) if now_ms is None else now_ms
         if not -5000 <= now_ms - timestamp <= max_age_ms:
@@ -114,13 +115,13 @@ def fetch_order_book(symbol="BTC-GBP", limit=5):
     url = f"{ORIGIN}/2.0/public/order-book/{symbol}?" + urlencode(
         {"limit": limit, "region": "UK"})
     req = Request(url, headers={"Accept": "application/json",
-                                "User-Agent": "nanotrade/0.7.0"}, method="GET")
+                                "User-Agent": "nanotrade/0.8.0"}, method="GET")
     try:
         with build_opener(NoRedirect()).open(req, timeout=10) as response:
             body = response.read(MAX_BYTES + 1)
         if len(body) > MAX_BYTES:
             raise FeedError("response exceeds safety limit")
-        payload = json.loads(body)
+        payload = loads(body)
     except HTTPError as exc:
         if exc.code == 429:
             raise FeedError("rate limited; wait before retrying manually") from exc
