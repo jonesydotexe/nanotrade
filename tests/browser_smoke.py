@@ -5,7 +5,8 @@ from pathlib import Path
 from threading import Thread
 import json
 import os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
+import re
 
 ROOT = Path(__file__).resolve().parents[1] / "docs"
 
@@ -32,7 +33,7 @@ def main():
                         route.continue_()
                 page.route("**/*", route_request)
                 page.goto(url + "/")
-                page.wait_for_function("document.querySelector('#observations').textContent === '48 observations'")
+                expect(page.locator('#observations')).to_have_text('48 observations')
                 # The CSP must prevent even same-origin network fetches.
                 assert page.evaluate("""async () => {
                     try { await fetch(location.href); return false; }
@@ -73,14 +74,14 @@ def main():
                     "name": "history.json", "mimeType": "application/json",
                     "buffer": json.dumps([row, row2]).encode(),
                 })
-                page.wait_for_function("document.querySelector('#observations').textContent === '2 observations'")
+                expect(page.locator('#observations')).to_have_text('2 observations')
                 assert "Imported history" in page.locator("#source-label").inner_text()
                 assert "At least 13" in page.locator("#comparison-rows").inner_text()
                 assert "At least 13" in page.locator("#holdout-rows").inner_text()
                 page.locator("#upload").set_input_files({
                     "name": "bad.json", "mimeType": "application/json", "buffer": b"[]",
                 })
-                page.wait_for_function("document.querySelector('#message').classList.contains('error')")
+                expect(page.locator('#message')).to_have_class(re.compile(r'\berror\b'))
                 assert "previous dataset retained" in page.locator("#message").inner_text()
                 assert page.locator("#observations").inner_text() == "2 observations"
                 page.get_by_role("button", name="Reset sample").click()
@@ -92,14 +93,14 @@ def main():
                     "name": "synthetic-paper.json", "mimeType": "application/json",
                     "buffer": fixture,
                 })
-                page.wait_for_function("document.querySelector('#journal-source').textContent === 'Imported local journal'")
+                expect(page.locator('#journal-source')).to_have_text('Imported local journal')
                 assert page.locator("#journal-status").inner_text() == "completed"
                 assert page.locator("#journal-count").inner_text() == "3 / 3"
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.locator("#journal-upload").set_input_files({
                     "name": "invalid.json", "mimeType": "application/json", "buffer": b"{}",
                 })
-                page.wait_for_function("document.querySelector('#journal-message').classList.contains('error')")
+                expect(page.locator('#journal-message')).to_have_class(re.compile(r'\berror\b'))
                 assert "previous journal retained" in page.locator("#journal-message").inner_text()
                 assert page.locator("#journal-source").inner_text() == "Imported local journal"
                 page.get_by_role("button", name="Load synthetic example").click()
