@@ -2,7 +2,7 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v0.2 — local market history
+## v0.3 — offline snapshot simulation
 
 Public UK Revolut X order-book snapshots and append-only local SQLite history. Python 3.11+; no external Python
 dependencies. Start in the repository root:
@@ -14,6 +14,7 @@ python -m nanotrade orderbook --symbol BTC-GBP --json
 python -m nanotrade record --symbol BTC-GBP
 python -m nanotrade history --symbol BTC-GBP --limit 20
 python -m nanotrade history --json
+python -m nanotrade backtest --benchmark buy-hold --cash 100 --fee-bps 10
 python -m unittest discover -s tests -v
 ```
 
@@ -43,6 +44,46 @@ OHLCV candle archive. It contains only observations you recorded yourself.
 No automatic scheduler or trading system has been added. The default data
 directory is ignored by Git; don't commit private local databases.
 
+## Offline benchmark simulation
+
+Record at least two chronological observations first. The `backtest` command
+reads the latest local snapshots without network access, then replays them
+oldest to newest. `--benchmark cash` holds virtual cash; `--benchmark buy-hold`
+issues a one-time virtual buy signal at the first observation. These are
+benchmarks for future comparisons, not recommendations. The default virtual
+starting balance is 100 units of quote currency. A fee assumption in basis
+points is required; the example 10 bps is illustrative, not verified fees.
+
+Signals may buy with a fraction of available virtual cash or sell a fraction
+of held virtual units. Each signal is evaluated for execution against displayed
+depth at the **next** recorded observation, using asks for buys and bids for
+sells. Unfilled depth is not extrapolated, and intent expires when the next
+observation is farther away than `--max-gap-seconds` (default 300). A virtual
+quantity increment defaults to 0.00000001; this is not a verified exchange
+instrument constraint. Fees reduce balances without forced currency rounding.
+No borrowing, leverage or short selling is possible.
+
+The model assumes accessible displayed liquidity, does not reproduce queue
+position, intra-snapshot events, market impact, actual slippage or exchange
+minimum orders, and does not force a final liquidation. Equity is virtual
+cash plus held units marked at recorded best bid; this is not executable
+liquidation value. Results include fees, return, drawdown and fill details
+(`--json`). Sparse or inconsistent sampling can make results misleading.
+No simulated result demonstrates a profitable edge.
+
+## Browser demo (GitHub Pages)
+
+Static, mobile-friendly demo in `docs/`, with a clearly labelled synthetic
+sample and optional import of local `history --json` output. The file is
+read locally in your browser and not uploaded. No network market requests or
+authentication from the demo. The browser model uses approximate floating
+point arithmetic; the Python CLI uses Decimal and remains canonical.
+
+Run locally from the repository root with
+`python -m http.server 8000 --directory docs`, then visit
+`http://localhost:8000`. GitHub Pages can serve `main` / `docs` after merge;
+repository administrators must enable Pages from the repository settings.
+
 ## Boundaries
 
 - No API keys, balance access, wallet access, orders, trading permissions or
@@ -54,9 +95,8 @@ directory is ignored by Git; don't commit private local databases.
 ## Roadmap
 
 1. Public snapshots and CLI (implemented).
-2. Timestamped local snapshot storage and data-quality checks (this milestone).
-3. Deterministic paper-trading/backtest engine, with conservative fills and
-   explicit costs.
+2. Timestamped local snapshot storage and data-quality checks (implemented).
+3. Deterministic offline snapshot simulator with explicit costs (this milestone).
 4. Compare strategies with cash and buy-and-hold benchmarks.
 5. Research dashboard and virtual execution journal.
 
