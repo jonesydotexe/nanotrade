@@ -9,4 +9,4 @@ maintainer without revealing the sensitive details publicly.
 Do not test production infrastructure, the exchange or other users without
 explicit authorization. Reproduce against local fixtures when possible.
 See [the threat model](THREAT_MODEL.md) for trust boundaries, known limitations
-and release gates. v0.x is pre-release; no security support SLA is promised.
+and release gates. The v1.0 educational MVP does not promise a security support SLA.

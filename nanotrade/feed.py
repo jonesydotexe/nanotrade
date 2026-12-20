@@ -115,7 +115,7 @@ def fetch_order_book(symbol="BTC-GBP", limit=5):
     url = f"{ORIGIN}/2.0/public/order-book/{symbol}?" + urlencode(
         {"limit": limit, "region": "UK"})
     req = Request(url, headers={"Accept": "application/json",
-                                "User-Agent": "nanotrade/0.9.1"}, method="GET")
+                                "User-Agent": "nanotrade/1.0.0"}, method="GET")
     try:
         with build_opener(NoRedirect()).open(req, timeout=10) as response:
             body = response.read(MAX_BYTES + 1)

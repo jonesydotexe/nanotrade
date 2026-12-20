@@ -1,9 +1,11 @@
-# NanoTrade v0.8 — threat model and release gates
+# NanoTrade v1.0 candidate — threat model and release gates
 
 Status: engineering assessment for the public-data research MVP, 20 December
 2026. Not an independent penetration test, certification, trading-system
 approval or evidence of a profitable strategy. The maintainer must review this
-assessment and its residual risks before releasing v1.0.
+assessment and its residual risks before releasing v1.0; the owner accepted
+those documented risks and authorized release-PR preparation on 20 December
+2026. Publication and merge remain separately controlled.
 
 ## Scope and invariants
 
@@ -67,7 +69,9 @@ Impact and likelihood are qualitative judgments, not measured probabilities.
 | T07 | Manipulated or misread virtual outcomes | Sample/import labels, fixed assumptions and benchmarks, holdout caveats, chronology checks, explicit rejected-import messages retaining previous valid data | Journal checks do not authenticate the file or reproduce trades; sparse data, selection bias, approximate fills and false inference persist. No live execution. |
 | T08 | Rate limiting, partial capture, network failures or hangs | Bounded foreground requests, per-request socket timeout, no retries or catch-up bursts, capture job time limit, incomplete capture fails artifact validation | Slow response can outlast socket timeout in aggregate; local capture requires operator interruption if hung. No uptime promises. |
 | T09 | Cross-project integration widens privileges or data access | No integration in this MVP candidate. No cross-project tokens, secrets, or shared execution pipeline introduced. | Separate review required for integration, shared origin, routing, embeds or new permissions. |
-| T10 | Mixed cached HTML and stale CSS/JS after a deployment; incorrect controls or old security behavior | v0.9.1 content-addressed full UI bundles, index references checked in CI, preserve prior bundles; browser regression rejects legacy-path requests | CDN or stale HTML may still show earlier whole versions; verify deployed bundle and behavior after merge. Open release gate. |
+| T10 | Mixed cached HTML and stale CSS/JS after a deployment; incorrect controls or old security behavior | v0.9.1 content-addressed full UI bundles, index references checked in CI, preserve prior bundles; browser regression rejects legacy-path requests | CDN or stale HTML may still show earlier whole versions; verify deployed bundle and behavior after merge. Live v0.9.1 theme and exact artifact import verified; repeat after the v1.0 root-entry change. |
+
+| T11 | Wrong project entry point or navigation to an unexpected destination | Fixed relative root redirect to ./docs/ and fallback link; no query-derived URL or script; restrictive CSP; nested project-path browser regression | A cached README may still display until refresh; verify root URL after deployment. Prior direct URL remains available. |
 
 ## Evidence and review checklist
 
@@ -86,16 +90,18 @@ Impact and likelihood are qualitative judgments, not measured probabilities.
 
 Do not label v1.0 or integrate until v0.9 acceptance records:
 
-- [ ] Human review of this threat model and remaining risks.
-- [ ] Clean CI at reviewed head and verified live Pages deployment.
-- [ ] Current main ruleset, required checks and no-bypass status independently
+- [x] Owner accepted the documented residual risks and authorized release-PR preparation (20 December 2026).
+- [x] Clean CI at merged v0.9.1 head and verified live Pages deployment.
+- [ ] Clean v1.0 release-candidate CI and root-entry deployment check.
+- [x] Current main ruleset, required checks and no-bypass status independently
   confirmed; confirm bot remains write-only, not admin.
-- [ ] Manual public capture succeeds, artifact passes shape/coverage checks,
+- [x] Manual public capture succeeds, artifact passes shape/coverage checks,
   imports locally into Pages with no automatic network requests.
-- [ ] Dependency and pinned action review; document residual trust in toolchain.
-- [ ] Clear educational-only scope; no secret or live order path and no
+- [x] Dependency and pinned action review; document residual trust in toolchain.
+- [x] Clear educational-only scope; no secret or live order path and no
   profitability or source authenticity claim.
-- [ ] Human decision on residual risks, deployment and rollback plan.
+- [x] Human acceptance of documented residual risks; release PR preparation authorized.
+- [ ] Owner review/merge and final release publication decision after deployed-root verification.
 
 **Stop ship:** any unexpected network destination or private/authenticated API,
 credential exposure, journal upload, ability to place orders, known exploitable
