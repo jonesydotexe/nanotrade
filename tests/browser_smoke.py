@@ -33,6 +33,10 @@ def main():
                 page.goto(url + "/")
                 page.wait_for_function("document.querySelector('#observations').textContent === '48 observations'")
                 assert "GBP" in page.locator("#equity").inner_text()
+                assert page.locator("#comparison-rows tr").count() == 5
+                page.select_option("#benchmark", "rebalance")
+                page.get_by_role("button", name="Replay snapshots").click()
+                assert page.locator("#comparison-rows tr").count() == 5
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.select_option("#benchmark", "cash")
                 page.fill("#cash", "75")
@@ -52,6 +56,7 @@ def main():
                 })
                 page.wait_for_function("document.querySelector('#observations').textContent === '2 observations'")
                 assert "Imported history" in page.locator("#source-label").inner_text()
+                assert "At least 13" in page.locator("#comparison-rows").inner_text()
                 page.locator("#upload").set_input_files({
                     "name": "bad.json", "mimeType": "application/json", "buffer": b"[]",
                 })

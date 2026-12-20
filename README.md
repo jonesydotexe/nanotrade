@@ -2,7 +2,7 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v0.3 — offline snapshot simulation
+## v0.4 — controlled strategy comparison
 
 Public UK Revolut X order-book snapshots and append-only local SQLite history. Python 3.11+; no external Python
 dependencies. Start in the repository root:
@@ -14,7 +14,8 @@ python -m nanotrade orderbook --symbol BTC-GBP --json
 python -m nanotrade record --symbol BTC-GBP
 python -m nanotrade history --symbol BTC-GBP --limit 20
 python -m nanotrade history --json
-python -m nanotrade backtest --benchmark buy-hold --cash 100 --fee-bps 10
+python -m nanotrade backtest --strategy buy-hold --cash 100 --fee-bps 10
+python -m nanotrade compare --cash 100 --fee-bps 10
 python -m unittest discover -s tests -v
 ```
 
@@ -50,7 +51,7 @@ Record at least two chronological observations first. The `backtest` command
 reads the latest local snapshots without network access, then replays them
 oldest to newest. `--benchmark cash` holds virtual cash; `--benchmark buy-hold`
 issues a one-time virtual buy signal at the first observation. These are
-benchmarks for future comparisons, not recommendations. The default virtual
+benchmarks, not recommendations. The default virtual
 starting balance is 100 units of quote currency. A fee assumption in basis
 points is required; the example 10 bps is illustrative, not verified fees.
 
@@ -71,9 +72,34 @@ liquidation value. Results include fees, return, drawdown and fill details
 (`--json`). Sparse or inconsistent sampling can make results misleading.
 No simulated result demonstrates a profitable edge.
 
+## Controlled strategy comparisons
+
+The `compare` command runs the same data, virtual starting balance, quantity
+step, fee assumptions and expiry gap for five fixed policies, in the following
+order (not ranked):
+
+- Cash: no crypto exposure.
+- Buy and hold: one virtual buy signal at the first observation.
+- Rebalance: target 50% midpoint-marked crypto exposure with a five
+  percentage-point tolerance.
+- Trend: after a 12-observation warm-up, compare trailing 5/12-observation
+  midpoints, targeting 100% exposure when the shorter mean exceeds the
+  longer mean, otherwise 0%, with a five percentage-point tolerance.
+- Mean reversion: compare the current midpoint with the previous 10-observation
+  average; at or below −1%, target 50%, at or above +1%, target 0%, using the
+  same tolerance. Between thresholds, hold.
+
+These fixed illustrative rules use observation counts, not time intervals.
+The warm-up requires at least 13 observations for a full comparison, which is
+only a technical minimum and far too little to infer a reliable edge. Results
+are not risk-adjusted and should not be interpreted as rankings or forecasts;
+a systematic evaluation would require independent test samples across market
+conditions and realistic execution costs. Limit-order/grid tests are deferred
+until queue/fill assumptions can be modelled without claiming unwarranted fills.
+
 ## Browser demo (GitHub Pages)
 
-Static, mobile-friendly demo in `docs/`, with a clearly labelled synthetic
+Static, mobile-friendly demo in `docs/`, with a five-policy comparison, clearly labelled synthetic
 sample and optional import of local `history --json` output. The file is
 read locally in your browser and not uploaded. No network market requests or
 authentication from the demo. The browser model uses approximate floating
@@ -96,8 +122,8 @@ repository administrators must enable Pages from the repository settings.
 
 1. Public snapshots and CLI (implemented).
 2. Timestamped local snapshot storage and data-quality checks (implemented).
-3. Deterministic offline snapshot simulator with explicit costs (this milestone).
-4. Compare strategies with cash and buy-and-hold benchmarks.
+3. Deterministic offline snapshot simulator with explicit costs (implemented).
+4. Compare fixed illustrative policies with cash and buy-and-hold benchmarks (this milestone).
 5. Research dashboard and virtual execution journal.
 
 No strategy has demonstrated a positive edge.

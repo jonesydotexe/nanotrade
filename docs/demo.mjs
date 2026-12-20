@@ -1,4 +1,4 @@
-import {normalize,sample,replay} from "./engine.mjs";
+import {normalize,sample,replay,compare,comparisonMinimum} from "./engine.mjs";
 const byId=id=>document.getElementById(id);
 const state={books:sample(),source:"Synthetic sample",result:null};
 const fmt=(n,d=2)=>n.toLocaleString("en-GB",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -24,7 +24,8 @@ function chart(){
 }
 function render(){
   try{
-    const b=state.books, r=replay(b,{benchmark:byId("benchmark").value,cash:Number(byId("cash").value),feeBps:Number(byId("fee").value),gapSeconds:Number(byId("gap").value)});
+    const b=state.books, options={benchmark:byId("benchmark").value,cash:Number(byId("cash").value),feeBps:Number(byId("fee").value),gapSeconds:Number(byId("gap").value)};
+    const r=replay(b,options);
     state.result=r;
     const symbol=b[0].symbol.replace("-","/"), quote=b[0].symbol.split("-")[1];
     byId("source-label").textContent=state.source+" · "+symbol;
@@ -40,6 +41,20 @@ function render(){
     const tbody=byId("fills");tbody.replaceChildren();
     for(const fill of r.fills){const tr=document.createElement("tr");for(const value of [date(fill.timestamp),fill.side,fmt(fill.quantity,8),fmt(fill.gross,4),fmt(fill.fee,4)]){const td=document.createElement("td");td.textContent=value;tr.append(td);}tbody.append(tr);}
     if(!r.fills.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="No virtual executions in this replay.";tr.append(td);tbody.append(tr);}
+    const comparisonRows=byId("comparison-rows");comparisonRows.replaceChildren();
+    const names={"cash":"Cash only","buy-hold":"Buy and hold","rebalance":"50/50 rebalance","trend":"Trend following","mean-reversion":"Mean reversion"};
+    if(b.length>=comparisonMinimum){
+      for(const [name,result] of Object.entries(compare(b,options))){
+        const tr=document.createElement("tr");
+        for(const value of [names[name],fmt(result.final)+" "+quote,fmt(result.returnPct)+"%",fmt(result.drawdown)+"%",fmt(result.fees,4),String(result.fills.length)]){
+          const td=document.createElement("td");td.textContent=value;tr.append(td);
+        }comparisonRows.append(tr);
+      }
+      byId("comparison-note").textContent="Fixed illustrative rules; not a ranking or proof of a profitable edge.";
+    }else{
+      const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="At least 13 observations are required for full comparison.";tr.append(td);comparisonRows.append(tr);
+      byId("comparison-note").textContent="Short histories are insufficient for comparative evaluation.";
+    }
     byId("message").classList.remove("error");
     byId("message").textContent=(state.source==="Synthetic sample"?"Synthetic data for demonstration.":"Imported local observations. No data was uploaded.")+" Fee and quantity-step assumptions are illustrative.";
     chart();
