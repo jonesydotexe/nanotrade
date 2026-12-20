@@ -2,7 +2,7 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v0.4 — controlled strategy comparison
+## v0.5 — foreground paper sessions
 
 Public UK Revolut X order-book snapshots and append-only local SQLite history. Python 3.11+; no external Python
 dependencies. Start in the repository root:
@@ -16,6 +16,8 @@ python -m nanotrade history --symbol BTC-GBP --limit 20
 python -m nanotrade history --json
 python -m nanotrade backtest --strategy buy-hold --cash 100 --fee-bps 10
 python -m nanotrade compare --cash 100 --fee-bps 10
+python -m nanotrade collect --count 13 --interval 10
+python -m nanotrade paper --strategy cash --cash 100 --fee-bps 10 --count 13 --interval 10 --journal data/paper-session.json
 python -m unittest discover -s tests -v
 ```
 
@@ -42,7 +44,7 @@ observations in descending exchange timestamp order and never calls the API.
 
 This is a snapshot journal, not a historical backfill, complete tick feed or
 OHLCV candle archive. It contains only observations you recorded yourself.
-No automatic scheduler or trading system has been added. The default data
+Collection can run as a bounded foreground session; there is no background scheduler or live trading system. The default data
 directory is ignored by Git; don't commit private local databases.
 
 ## Offline benchmark simulation
@@ -97,6 +99,39 @@ a systematic evaluation would require independent test samples across market
 conditions and realistic execution costs. Limit-order/grid tests are deferred
 until queue/fill assumptions can be modelled without claiming unwarranted fills.
 
+## Bounded foreground collection and paper sessions
+
+`collect` requests a finite number of public snapshots; `paper` uses the same
+collector and replays only its new session observations with virtual balances.
+It prints progress after each observation and optionally writes a new local JSON
+journal (never overwrites an existing file). The `--json` flag writes a final
+summary to stdout; progress goes to stderr. Keyboard interrupt ends the
+session and preserves recorded snapshots and the available virtual result.
+
+The interval is 2–60 seconds of waiting **after** each previous request and its
+processing, with at most 120 GET attempts and at most 900 seconds nominal wait
+time (network time is additional). No bursts, retries or background processes.
+Any failed request, rate limit, market mismatch, storage failure, or conflicting
+or backward exchange timestamp stops the session. Identical repeated timestamps
+do not advance the virtual timeline. An interrupted or aborted session cannot
+be treated as a completed backtest. All quote assumptions are simulated.
+
+Default paper strategy is cash only; fees must be explicitly assumed.
+The optional journal contains virtual data, not account statements. Keep it
+inside the ignored `data/` folder or outside the repository.
+
+## Mobile-friendly real-data capture
+
+On GitHub, go to **Actions → Capture public market snapshots → Run workflow**.
+The optional, manually triggered workflow makes up to 13 public BTC/GBP order
+book GET requests spaced by at least 10 seconds. It uses no account credentials
+or secret, has read-only repository access, and uploads only public market
+history JSON if 13 unique observations were successfully captured. Unzip
+the `nanotrade-public-history` artifact and import `history.json` into the
+Pages demo. The artifact expires after three days. Nothing runs on a schedule.
+The live endpoint and availability from the runner must be verified by an
+actual manual run; CI tests do not call the exchange.
+
 ## Browser demo (GitHub Pages)
 
 Static, mobile-friendly demo in `docs/`, with a five-policy comparison, clearly labelled synthetic
@@ -123,7 +158,8 @@ repository administrators must enable Pages from the repository settings.
 1. Public snapshots and CLI (implemented).
 2. Timestamped local snapshot storage and data-quality checks (implemented).
 3. Deterministic offline snapshot simulator with explicit costs (implemented).
-4. Compare fixed illustrative policies with cash and buy-and-hold benchmarks (this milestone).
-5. Research dashboard and virtual execution journal.
+4. Compare fixed illustrative policies with cash and buy-and-hold benchmarks (implemented).
+5. Bounded public data collection and foreground virtual sessions (this milestone).
+6. Research dashboard and virtual journal review.
 
 No strategy has demonstrated a positive edge.

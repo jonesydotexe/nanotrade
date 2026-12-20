@@ -34,6 +34,9 @@ def main():
                 page.wait_for_function("document.querySelector('#observations').textContent === '48 observations'")
                 assert "GBP" in page.locator("#equity").inner_text()
                 assert page.locator("#comparison-rows tr").count() == 5
+                page.get_by_text("Use real recorded market data", exact=True).click()
+                assert page.get_by_role("link", name="manual public-data capture workflow").is_visible()
+                page.get_by_text("Use real recorded market data", exact=True).click()
                 page.select_option("#benchmark", "rebalance")
                 page.get_by_role("button", name="Replay snapshots").click()
                 assert page.locator("#comparison-rows tr").count() == 5
