@@ -47,7 +47,7 @@ function render(){
 }
 function error(msg){const m=byId("message");m.textContent=msg;m.classList.add("error");}
 byId("config").addEventListener("submit",e=>{e.preventDefault();render();});
-byId("reset").addEventListener("click",()=>{state.books=sample();state.source="Synthetic sample";byId("config").reset();render();});
+byId("reset-sample").addEventListener("click",()=>{state.books=sample();state.source="Synthetic sample";byId("config").reset();render();});
 byId("upload").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>2_000_000)throw Error("History file exceeds the 2 MB demo limit.");state.books=normalize(JSON.parse(await file.text()));state.source="Imported history";render();}catch(err){error(err.message||"Invalid history JSON.");}finally{e.target.value="";}});
 window.addEventListener("resize",chart);
 render();
