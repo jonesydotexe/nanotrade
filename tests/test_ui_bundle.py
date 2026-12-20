@@ -2,6 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from html.parser import HTMLParser
 
 from tools.bundle_ui import DOCS, NAMES, bundle, fingerprint, read_sources
 
@@ -41,3 +42,23 @@ class UIBundleTests(unittest.TestCase):
             for write in (False, True):
                 with self.assertRaises(ValueError):
                     bundle(docs, write=write)
+
+    def test_root_entry_is_fixed_relative_and_works_without_script(self):
+        class Entry(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.refresh = []
+                self.links = []
+                self.elements = []
+            def handle_starttag(self, tag, attrs):
+                self.elements.append(tag)
+                attrs = dict(attrs)
+                if tag == "meta" and attrs.get("http-equiv", "").lower() == "refresh":
+                    self.refresh.append(attrs.get("content"))
+                if tag == "a":
+                    self.links.append(attrs.get("href"))
+        entry = Entry()
+        entry.feed((DOCS.parent / "index.html").read_text())
+        self.assertEqual(entry.refresh, ["0; url=./docs/"])
+        self.assertEqual(entry.links, ["./docs/"])
+        self.assertFalse(set(entry.elements) & {"script", "iframe", "form", "base", "object", "link"})

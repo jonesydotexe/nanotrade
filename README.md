@@ -2,7 +2,12 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v0.9.1 — deployment-coherency candidate
+## v1.0.0 — educational research MVP
+
+[Open the research lab](https://jonesydotexe.github.io/nanotrade/) (the original
+[direct app URL](https://jonesydotexe.github.io/nanotrade/docs/) remains valid).
+The release candidate includes a fixed, same-origin root entry; live deployment
+verification and the owner merge remain required.
 
 Public UK Revolut X order-book snapshots and append-only local SQLite history. Python 3.11+; no external Python
 dependencies. Start in the repository root:
@@ -214,8 +219,9 @@ repository administrators must enable Pages from the repository settings.
 8. Reliability hardening and documented [threat model](THREAT_MODEL.md) (this milestone).
 9. MVP acceptance, live public-capture verification, theme selection and toolchain refresh (v0.9).
    - v0.9.1: fix mixed cached CSS/JS in Pages with a content-addressed complete UI bundle; deploy and verify before v1.0.
-10. v1.0 educational research MVP (pending human release decision).
-11. Any external integration requires a separate review (proposed).
+10. v1.0 educational research MVP (release candidate; see acceptance evidence).
+11. v1.1 nanostakes market scanner (planned after v1.0): UK GBP pair configuration, minimum-size and step validation, spread and displayed depth comparisons, simulated budget/cost filtering. Public GETs only; no exchange authentication or order execution. Review the expanded public-data boundary before implementation.
+12. Any external integration requires a separate review (proposed).
 
 No strategy has demonstrated a positive edge.
 
@@ -223,7 +229,7 @@ No strategy has demonstrated a positive edge.
 
 See [THREAT_MODEL.md](THREAT_MODEL.md) for the risk register, trust boundaries,
 security controls and required acceptance evidence. See [SECURITY.md](SECURITY.md)
-for reporting guidance. No integration or release is authorized by this milestone. See [MVP_ACCEPTANCE.md](MVP_ACCEPTANCE.md) for observed evidence and the release/rollback checklist.
+for reporting guidance. The owner authorized preparation of the v1.0 release PR, not automatic merge, release publication or private integration. See [MVP_ACCEPTANCE.md](MVP_ACCEPTANCE.md) for observed evidence and the release/rollback checklist.
 
 Before v1.0 or any integration with another project or service:
 - Reconcile and document the trust boundaries, threat model and abuse cases.

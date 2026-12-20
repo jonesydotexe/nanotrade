@@ -1,8 +1,10 @@
-# NanoTrade v0.9.1 — MVP acceptance evidence
+# NanoTrade v1.0 candidate — MVP acceptance evidence
 
-**Decision: v1.0 blocked pending v0.9.1 deployment-coherency verification and
-owner release decision.** This record is evidence, not a v1.0 release, independent
-security certification or approval to connect private services.
+**Decision: v0.9.1 technical acceptance passed; owner accepted documented residual
+risks and authorized preparation of the v1.0 release PR on 20 December 2026.**
+Root entry fix and clean candidate CI, owner merge, live root verification and
+release decision are still required. This record is not an independent security
+certification or approval to connect private services.
 
 ## Evidence from v0.8 main
 
@@ -92,17 +94,33 @@ bundles. Browser tests explicitly fail if any unversioned asset is requested,
 and verify that all four assets originate from the one bundle. No CSP policy
 weakening, new network destination, domain or trading functionality.
 
+## Post-merge v0.9.1 audit (20 December 2026)
+
+Main `7c009d0dd52f23fb7cc600fa3ac9389afecdbe87`, PR #10 merged.
+
+| Gate | Result / evidence |
+|---|---|
+| CI | [Post-merge CI](https://github.com/jonesydotexe/nanotrade/actions/runs/50566914867) succeeded, including desktop/mobile browser and CSP regression tests. |
+| Live Pages | Real /nanotrade/docs/ loaded bundle dc135e3babfa0df5317e. Explicit dark scheme and RGB (16, 23, 25), explicit light scheme and RGB (239, 242, 242), and journal/replay selection verified. |
+| Exact public artifact import | SHA-256 of selected history.json matched the v0.9 capture above. Actual browser showed Imported history · BTC/GBP, 13 observations, 5.2 s median interval, no gaps over 300 s, 3.92 bps median spread, five policy rows, insufficient holdout (9/4). Journal opened its synthetic sample, then replay retained imported history. No account or private files used. |
+| Authority | Settings show protect-main active, main target, empty bypass list, deletion/force-push restrictions, required PR and required test. Owner-side collaborator API gives alexj-bot write. No settings changed. |
+| Owner decision | Owner explicitly accepted documented residual risks and authorized preparation of the v1.0 release PR. No automatic merge, live-order capability, integration, tag or release publication authorized by the preparation step. |
+| Root entry | Owner found that /nanotrade/ rendered the README rather than opening the lab. Candidate adds a fixed relative script-free redirect and fallback link, leaves existing /docs/ route intact, and extends CI to the nested project path. Live root verification remains pending merge. |
+
 ## Release acceptance and rollback
 
 Before v1.0:
-- [ ] Owner reviews v0.9 candidate and accepts residual risks in THREAT_MODEL.md.
+- [x] Owner accepts documented residual risks and authorizes release PR preparation.
 - [x] Fresh v0.9 CI succeeds (including theme desktop/mobile check and security regressions).
 - [x] Owner merged v0.9 PR and post-merge CI succeeded.
-- [ ] Merge v0.9.1 patch only after CI; verify the actual Pages bundle and theme, replay and journal.
+- [x] Merged v0.9.1 after CI; verified actual Pages bundle, theme, replay and journal.
 - [x] Repeat manual capture on merged v0.9 (new workflow pins) and validate artifact.
-- [ ] Import v0.9's verified artifact into coherent v0.9.1 Pages and verify five policy rows. Use only public data and no credentials.
-- [x] Reconfirmed main rules and bot authority after v0.9 merge; recheck at release.
-- [ ] Owner explicitly authorizes v1.0 release, no external integration or DNS changes.
+- [x] Imported exact v0.9 verified artifact into coherent v0.9.1 Pages; verified five policy rows using public data and no credentials.
+- [x] Reconfirmed main rules and bot authority after v0.9.1 merge. Recheck after v1.0 merge.
+- [ ] Fresh push and PR CI for the v1.0 root-entry candidate; owner merges after review.
+- [ ] Post-merge CI and actual Pages root and direct URL resolve to the interactive lab.
+- [ ] Owner explicitly authorizes release publication; no external integration or DNS changes.
+- [ ] Begin separate v1.1 scanner milestone only once v1.0 is complete.
 
 After any failure, stop the release, record the failing check, and fix via a
 new draft PR. To roll back a merged regression, prepare a revert commit on a

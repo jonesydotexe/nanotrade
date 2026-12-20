@@ -3,17 +3,25 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from tempfile import TemporaryDirectory
+from shutil import copytree, copyfile
 import json
 import os
 from playwright.sync_api import sync_playwright, expect
 import re
 
-ROOT = Path(__file__).resolve().parents[1] / "docs"
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    # Mimic the real project Pages path without serving the repository itself.
+    webroot = TemporaryDirectory()
+    mount = Path(webroot.name) / "nanotrade"
+    mount.mkdir()
+    copyfile(ROOT / "index.html", mount / "index.html")
+    copytree(ROOT / "docs", mount / "docs")
     server = ThreadingHTTPServer(("127.0.0.1", 0),
-                                 partial(SimpleHTTPRequestHandler, directory=ROOT))
+                                 partial(SimpleHTTPRequestHandler, directory=webroot.name))
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}"
@@ -33,15 +41,19 @@ def main():
                         route.abort()
                     else:
                         path=route.request.url[len(url):].split("?",1)[0]
-                        if path in ("/styles.css","/demo.mjs","/engine.mjs","/journal.mjs"):
+                        if path in tuple("/nanotrade/docs/" + name for name in ("styles.css","demo.mjs","engine.mjs","journal.mjs")):
                             legacy_assets.append(path)
                             route.abort()
                         else:
-                            if path.startswith("/assets/"):
+                            if path.startswith("/nanotrade/docs/assets/"):
                                 asset_paths.append(path)
                             route.continue_()
                 page.route("**/*", route_request)
-                page.goto(url + "/")
+                page.goto(url + "/nanotrade/")
+                expect(page).to_have_url(url + "/nanotrade/docs/")
+                expect(page.locator('#observations')).to_have_text('48 observations')
+                # Bookmarks to the original URL must keep working.
+                page.goto(url + "/nanotrade/docs/")
                 expect(page.locator('#observations')).to_have_text('48 observations')
                 # The CSP must prevent even same-origin network fetches.
                 assert page.evaluate("""async () => {
@@ -115,7 +127,7 @@ def main():
                 assert page.locator("#observations").inner_text() == "48 observations"
                 page.get_by_role("button", name="Paper journal").click()
                 assert page.locator("#journal-source").inner_text() == "Synthetic browser example"
-                fixture = (ROOT.parent / "tests/fixtures/synthetic-paper.json").read_bytes()
+                fixture = (ROOT / "tests/fixtures/synthetic-paper.json").read_bytes()
                 page.locator("#journal-upload").set_input_files({
                     "name": "synthetic-paper.json", "mimeType": "application/json",
                     "buffer": fixture,
@@ -144,11 +156,12 @@ def main():
                 assert {p.rsplit("/",1)[-1] for p in asset_paths} == {"styles.css","demo.mjs","engine.mjs","journal.mjs"}
                 assert len({p.rsplit("/",1)[0] for p in asset_paths}) == 1
                 page.close()
-                print(f"{width}x{height}: replay, reset, import, validation, no overflow or external requests")
+                print(f"{width}x{height}: root entry, direct app, replay, reset, import, validation, no overflow or external requests")
             browser.close()
     finally:
         server.shutdown()
         server.server_close()
+        webroot.cleanup()
 
 
 if __name__ == "__main__":
