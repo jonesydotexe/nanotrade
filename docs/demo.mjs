@@ -10,6 +10,8 @@ function drawChart(canvas,ps,base){
   if(!bounds.width || !bounds.height) return;
   canvas.width=Math.round(bounds.width*ratio);canvas.height=Math.round(bounds.height*ratio);
   const c=canvas.getContext("2d");c.scale(ratio,ratio);
+  const palette=getComputedStyle(document.documentElement);
+  const color=name=>palette.getPropertyValue(name).trim();
   const w=bounds.width,h=bounds.height, pad={left:60,right:12,top:14,bottom:12};
   const vals=[...ps.map(p=>p.equity),base];
   const lo=Math.min(...vals),hi=Math.max(...vals),range=Math.max(hi-lo,Math.abs(base)*.01,.01);
@@ -17,11 +19,11 @@ function drawChart(canvas,ps,base){
   const x=i=>pad.left+i/(ps.length-1)*(w-pad.left-pad.right);
   const y=v=>pad.top+(max-v)/(max-min)*(h-pad.top-pad.bottom);
   c.font="10px system-ui";c.textAlign="right";c.textBaseline="middle";
-  for(let i=0;i<5;i++){const v=min+(max-min)*i/4;const yy=y(v);c.strokeStyle="#e3eaea";c.lineWidth=1;c.beginPath();c.moveTo(pad.left,yy);c.lineTo(w-pad.right,yy);c.stroke();c.fillStyle="#63767b";c.fillText(fmt(v,2),pad.left-8,yy);}
-  c.strokeStyle="#84989b";c.setLineDash([4,4]);c.beginPath();c.moveTo(pad.left,y(base));c.lineTo(w-pad.right,y(base));c.stroke();c.setLineDash([]);
+  for(let i=0;i<5;i++){const v=min+(max-min)*i/4;const yy=y(v);c.strokeStyle=color("--grid");c.lineWidth=1;c.beginPath();c.moveTo(pad.left,yy);c.lineTo(w-pad.right,yy);c.stroke();c.fillStyle=color("--muted");c.fillText(fmt(v,2),pad.left-8,yy);}
+  c.strokeStyle=color("--cash");c.setLineDash([4,4]);c.beginPath();c.moveTo(pad.left,y(base));c.lineTo(w-pad.right,y(base));c.stroke();c.setLineDash([]);
   c.beginPath();ps.forEach((p,i)=>i?c.lineTo(x(i),y(p.equity)):c.moveTo(x(i),y(p.equity)));c.lineTo(x(ps.length-1),h-pad.bottom);c.lineTo(x(0),h-pad.bottom);c.closePath();
-  const gradient=c.createLinearGradient(0,pad.top,0,h);gradient.addColorStop(0,"#9acfc05e");gradient.addColorStop(1,"#9acfc005");c.fillStyle=gradient;c.fill();
-  c.beginPath();ps.forEach((p,i)=>i?c.lineTo(x(i),y(p.equity)):c.moveTo(x(i),y(p.equity)));c.strokeStyle="#176c63";c.lineWidth=2.2;c.stroke();
+  const gradient=c.createLinearGradient(0,pad.top,0,h);gradient.addColorStop(0,color("--fill"));gradient.addColorStop(1,color("--fill-end"));c.fillStyle=gradient;c.fill();
+  c.beginPath();ps.forEach((p,i)=>i?c.lineTo(x(i),y(p.equity)):c.moveTo(x(i),y(p.equity)));c.strokeStyle=color("--accent");c.lineWidth=2.2;c.stroke();
 }
 function chart(){ if(state.result)drawChart(byId("plot"),state.result.points,state.result.initial); }
 function render(){
@@ -121,5 +123,16 @@ byId("show-journal").addEventListener("click",()=>selectView(true));
 let journalImport=0;
 byId("journal-sample").addEventListener("click",()=>{journalImport++;byId("journal-upload").value="";journalState.data=sampleJournal();journalState.source="Synthetic browser example";renderJournal();});
 byId("journal-upload").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;const token=++journalImport;try{if(file.size>2_000_000)throw Error("Journal exceeds the 2 MB limit.");const data=parseJournal(JSON.parse(await file.text()));if(token!==journalImport)return;journalState.data=data;journalState.source="Imported local journal";renderJournal();}catch(err){if(token===journalImport){const message=byId("journal-message");message.classList.add("error");message.textContent="Import rejected; previous journal retained. "+(err.message||"Invalid journal file.");}}finally{if(token===journalImport)e.target.value="";}});
-window.addEventListener("resize",()=>{chart();if(!byId("journal-view").hidden&&journalState.data.paper)drawChart(byId("journal-plot"),journalState.data.paper.points,journalState.data.initial);});
+function redrawCharts(){
+  chart();
+  if(!byId("journal-view").hidden&&journalState.data.paper)drawChart(byId("journal-plot"),journalState.data.paper.points,journalState.data.initial);
+}
+const theme=byId("theme");
+theme.addEventListener("change",()=>{
+  if(theme.value==="system")delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme=theme.value;
+  redrawCharts();
+});
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",redrawCharts);
+window.addEventListener("resize",redrawCharts);
 render();

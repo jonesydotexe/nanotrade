@@ -21,7 +21,7 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, executable_path=os.environ.get("NANOTRADE_CHROMIUM_EXECUTABLE"))
             for width, height in [(1280, 900), (393, 852)]:
-                page = browser.new_page(viewport={"width": width, "height": height})
+                page = browser.new_page(viewport={"width": width, "height": height}, color_scheme="light")
                 errors = []
                 external = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
@@ -46,6 +46,24 @@ def main():
                     return window.__inlineExecuted!==true;
                 }"""), "CSP did not block inline script"
                 assert "GBP" in page.locator("#equity").inner_text()
+                equity_before = page.locator("#equity").inner_text()
+                assert page.locator("#theme").input_value() == "system"
+                assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "light"
+                page.select_option("#theme", "dark")
+                assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "dark"
+                assert page.evaluate("getComputedStyle(document.documentElement).backgroundColor") == "rgb(16, 23, 25)"
+                assert page.locator("#equity").inner_text() == equity_before
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.select_option("#theme", "light")
+                assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "light"
+                page.emulate_media(color_scheme="dark")
+                page.select_option("#theme", "system")
+                assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "dark"
+                # Explicit light overrides operating-system dark preference.
+                page.select_option("#theme", "light")
+                assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "light"
+                page.select_option("#theme", "system")
+                page.emulate_media(color_scheme="light")
                 assert page.locator("#comparison-rows tr").count() == 5
                 assert page.locator("#holdout-rows tr").count() == 5
                 assert page.locator("#holdout-count").inner_text() == "33 development / 15 holdout"
@@ -96,6 +114,10 @@ def main():
                 expect(page.locator('#journal-source')).to_have_text('Imported local journal')
                 assert page.locator("#journal-status").inner_text() == "completed"
                 assert page.locator("#journal-count").inner_text() == "3 / 3"
+                page.select_option("#theme","dark")
+                assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "dark"
+                assert page.locator("#journal-count").inner_text() == "3 / 3"
+                page.select_option("#theme","system")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.locator("#journal-upload").set_input_files({
                     "name": "invalid.json", "mimeType": "application/json", "buffer": b"{}",
