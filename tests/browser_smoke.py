@@ -4,6 +4,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 import json
+import os
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1] / "docs"
@@ -17,7 +18,7 @@ def main():
     url = f"http://127.0.0.1:{server.server_port}"
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(headless=True, executable_path=os.environ.get("NANOTRADE_CHROMIUM_EXECUTABLE"))
             for width, height in [(1280, 900), (393, 852)]:
                 page = browser.new_page(viewport={"width": width, "height": height})
                 errors = []
@@ -32,6 +33,17 @@ def main():
                 page.route("**/*", route_request)
                 page.goto(url + "/")
                 page.wait_for_function("document.querySelector('#observations').textContent === '48 observations'")
+                # The CSP must prevent even same-origin network fetches.
+                assert page.evaluate("""async () => {
+                    try { await fetch(location.href); return false; }
+                    catch { return true; }
+                }"""), "CSP did not block fetch"
+                assert page.evaluate("""() => {
+                    const s=document.createElement('script');
+                    s.textContent='window.__inlineExecuted=true';
+                    document.head.append(s);
+                    return window.__inlineExecuted!==true;
+                }"""), "CSP did not block inline script"
                 assert "GBP" in page.locator("#equity").inner_text()
                 assert page.locator("#comparison-rows tr").count() == 5
                 assert page.locator("#holdout-rows tr").count() == 5
@@ -69,6 +81,8 @@ def main():
                     "name": "bad.json", "mimeType": "application/json", "buffer": b"[]",
                 })
                 page.wait_for_function("document.querySelector('#message').classList.contains('error')")
+                assert "previous dataset retained" in page.locator("#message").inner_text()
+                assert page.locator("#observations").inner_text() == "2 observations"
                 page.get_by_role("button", name="Reset sample").click()
                 assert page.locator("#observations").inner_text() == "48 observations"
                 page.get_by_role("button", name="Paper journal").click()
@@ -86,6 +100,8 @@ def main():
                     "name": "invalid.json", "mimeType": "application/json", "buffer": b"{}",
                 })
                 page.wait_for_function("document.querySelector('#journal-message').classList.contains('error')")
+                assert "previous journal retained" in page.locator("#journal-message").inner_text()
+                assert page.locator("#journal-source").inner_text() == "Imported local journal"
                 page.get_by_role("button", name="Load synthetic example").click()
                 assert page.locator("#journal-source").inner_text() == "Synthetic browser example"
                 page.get_by_role("button", name="Market replay").click()

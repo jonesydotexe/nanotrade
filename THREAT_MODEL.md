@@ -1,0 +1,110 @@
+# NanoTrade v0.8 — threat model and release gates
+
+Status: engineering assessment for the public-data research MVP, 20 December
+2026. Not an independent penetration test, certification, trading-system
+approval or evidence of a profitable strategy. The maintainer must review this
+assessment and its residual risks before releasing v1.0.
+
+## Scope and invariants
+
+- Public UK order-book snapshot GETs only; no authentication, account access,
+  wallet, private data, order submission, perpetuals, leverage or borrowing.
+- Local CLI and SQLite snapshot store; separately hosted static research page.
+- Virtual spot portfolios and journal reports. The browser uses approximate
+  arithmetic; Python Decimal is canonical. Neither is an execution venue.
+- A human reviews and merges changes through the protected default branch.
+  This work does not change branch rules, permissions, hosting or DNS.
+
+## Data flow and trust boundaries
+
+```
+Public exchange <-- read-only HTTPS GET -- CLI (local user)
+      |                                    |
+ untrusted snapshots                     local SQLite (user-controlled)
+      +----------------------------------> validated observations
+                                           |
+                                      offline simulation
+                                           |
+                          local history JSON / paper journal JSON
+                                           |
+                        user-selected file | (browser-memory-only)
+                                           v
+                 GitHub Pages static assets -> offline research view
+                 (public source)                      |
+                 no browser API access, credentials, uploads or orders
+
+Human owner -> reviewed PR -> protected main -> GitHub Pages assets
+Bot (write) -> dev -> CI runner (read-only repository token)
+Manual capture -> public GETs -> public history artifact (3 days)
+```
+
+**Assets:** correctness and provenance of observations, simulation assumptions
+and outputs; local journals; repository integrity, signing/identity and owner
+authority, CI/build inputs, public page integrity and availability.
+
+**Adversaries:** malformed or misleading market data; crafted JSON imports;
+malicious dependency/action or contribution; compromised owner/bot/host;
+accidental misuse and misleading interpretation of paper results.
+
+**Assumptions:** OS, browser, Python, TLS trust store and GitHub are trusted
+infrastructure. The user controls their local DB and import files; opening an
+arbitrary attacker-supplied SQLite database is unsupported. No claims are made
+about an already-compromised host or browser extension.
+
+## Risk register (STRIDE-informed)
+
+Impact and likelihood are qualitative judgments, not measured probabilities.
+"Mitigated" means the listed control was implemented, not that the risk is gone.
+
+| ID | Threat / impact | Existing and v0.8 controls | Residual / status |
+|---|---|---|---|
+| T01 | Spoofed/stale or reordered external observations; misleading replay | Fixed HTTPS public endpoint, GET, redirect rejection, UK/timestamp/depth/order validation, fail-closed sessions and gap reporting | High if source lies; no independent source or signature. Real capture unverified. Open acceptance gate. |
+| T02 | Malformed, duplicate, huge or deeply nested JSON; denial of service or ambiguous values | Python byte limits, 64-level depth precheck, duplicate-key and nonfinite-number rejection; bounded DB payload; browser byte/count/depth-of-book limits and stricter UTC/numeric syntax | Browser native JSON parser still accepts duplicate keys (last value wins); browser results approximate and untrusted. No arbitrary hostile DB import. |
+| T03 | Browser script injection or accidental network transmission of local imports | Text-only rendering, no third-party runtime scripts, local files in memory, CSP denies network connections and form submission, inline scripts and embedding child frames disabled, no-referrer | CSP is defense in depth, not protection against compromised same-origin scripts/extensions; meta CSP cannot enforce frame-ancestors. Deployment-header review required before embedding. |
+| T04 | Local journal disclosure, overwrite or corruption | Exclusive creation, POSIX owner-only mode for new journal, default data directory gitignored, bounded validation; no page persistence | Existing files and parent directories are not changed. OS ACLs and backups remain operator responsibilities; abrupt termination may leave an incomplete journal. |
+| T05 | Malicious workflow/action, dependency or repo modification | Read-only workflow token, checkout credentials not persisted, no pull_request_target, action ref pins resolved from upstream v4/v5 refs; CI timeout; pinned Playwright version | Pins freeze selected code, not trust. Transitive Python/browser/system dependencies not fully hash-locked or independently reviewed. Review pin updates deliberately. |
+| T06 | Bot or owner account compromise / bypass | Protected main with PR and CI gate was previously verified; no bypass granted in that audit. Human controls merge. | Reverify current rules and account permissions in v0.9; MFA, recovery and owner session security remain owner responsibilities. |
+| T07 | Manipulated or misread virtual outcomes | Sample/import labels, fixed assumptions and benchmarks, holdout caveats, chronology checks, explicit rejected-import messages retaining previous valid data | Journal checks do not authenticate the file or reproduce trades; sparse data, selection bias, approximate fills and false inference persist. No live execution. |
+| T08 | Rate limiting, partial capture, network failures or hangs | Bounded foreground requests, per-request socket timeout, no retries or catch-up bursts, capture job time limit, incomplete capture fails artifact validation | Slow response can outlast socket timeout in aggregate; local capture requires operator interruption if hung. No uptime promises. |
+| T09 | Cross-project integration widens privileges or data access | No integration in this MVP candidate. No cross-project tokens, secrets, or shared execution pipeline introduced. | Separate review required for integration, shared origin, routing, embeds or new permissions. |
+
+## Evidence and review checklist
+
+- Offline Python adversarial fixtures: ambiguous keys, nonfinite/oversized or
+  deeply nested data, malformed/oversized journal and database payloads,
+  bounded decimal config and new journal POSIX permissions.
+- JS adversarial tests: mixed markets, duplicate observations, invalid
+  numeric and non-UTC timestamp syntax, impossible dates and invalid journals.
+- Desktop/mobile Chromium smoke: denied same-origin fetch and inline script,
+  valid import and reset, invalid import keeps visibly identified prior dataset,
+  no automatic external requests or horizontal page overflow.
+- Workflow test checks read-only permission declaration, nonpersisted
+  credentials and 40-character action pins; code review still required.
+
+## Release decision
+
+Do not label v1.0 or integrate until v0.9 acceptance records:
+
+- [ ] Human review of this threat model and remaining risks.
+- [ ] Clean CI at reviewed head and verified live Pages deployment.
+- [ ] Current main ruleset, required checks and no-bypass status independently
+  confirmed; confirm bot remains write-only, not admin.
+- [ ] Manual public capture succeeds, artifact passes shape/coverage checks,
+  imports locally into Pages with no automatic network requests.
+- [ ] Dependency and pinned action review; document residual trust in toolchain.
+- [ ] Clear educational-only scope; no secret or live order path and no
+  profitability or source authenticity claim.
+- [ ] Human decision on residual risks, deployment and rollback plan.
+
+**Stop ship:** any unexpected network destination or private/authenticated API,
+credential exposure, journal upload, ability to place orders, known exploitable
+high-impact vulnerability, unsafe data/permission change or failing required
+test. Revisit the model whenever introducing new integrations, data sources,
+permissions, dependencies, domain/hosting changes, accounts or order paths.
+A successful CI run does not remove these gates.
+
+## References for hardening rationale
+
+- GitHub Actions secure use: https://docs.github.com/en/actions/reference/security/secure-use
+- CSP directive behavior: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy
+- CSP connect-src: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src

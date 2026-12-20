@@ -64,10 +64,12 @@ def decimal_parameter(value, *, minimum, maximum, label):
     try:
         if not isinstance(value, (str, Decimal, int)) or isinstance(value, bool):
             raise InvalidOperation
+        if len(str(value)) > 256:
+            raise InvalidOperation
         result = Decimal(value)
     except (InvalidOperation, ValueError) as exc:
         raise SimulationError(f"invalid {label}") from exc
-    if not result.is_finite() or not minimum <= result <= maximum:
+    if not result.is_finite() or abs(result.as_tuple().exponent) > 1000 or not minimum <= result <= maximum:
         raise SimulationError(f"{label} outside simulation bounds")
     return result
 

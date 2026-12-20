@@ -1,8 +1,8 @@
 """Validate and inspect local virtual-session journals without external access."""
-import json
 from decimal import Decimal, InvalidOperation, localcontext
 from pathlib import Path
 
+from .safejson import loads
 from .backtest import SimulationError
 from .feed import FeedError, symbol_code
 from .session import validate_paper
@@ -18,10 +18,12 @@ def _number(value, name, *, lower=None, upper=None):
     if not isinstance(value, (int, str)) or isinstance(value, bool):
         raise JournalError(f"invalid {name}")
     try:
+        if len(str(value)) > 256:
+            raise InvalidOperation
         n = Decimal(value)
     except (ValueError, InvalidOperation) as exc:
         raise JournalError(f"invalid {name}") from exc
-    if not n.is_finite() or abs(n) > Decimal("1e50") or (
+    if not n.is_finite() or abs(n.as_tuple().exponent) > 1000 or abs(n) > Decimal("1e50") or (
         lower is not None and n < lower) or (upper is not None and n > upper
     ):
         raise JournalError(f"invalid {name}")
@@ -141,7 +143,7 @@ def load_journal(path):
             data = file.read(MAX_JOURNAL_BYTES+1)
         if len(data) > MAX_JOURNAL_BYTES:
             raise JournalError("journal exceeds 2 MB")
-        parsed = json.loads(data)
+        parsed = loads(data)
         return validate_journal(parsed)
     except (OSError, ValueError, UnicodeError) as exc:
         raise JournalError(f"cannot read journal: {exc}") from exc

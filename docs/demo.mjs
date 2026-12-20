@@ -84,8 +84,9 @@ function render(){
 function error(msg){const m=byId("message");m.textContent=msg;m.classList.add("error");}
 byId("config").addEventListener("submit",e=>{e.preventDefault();render();});
 byId("holdout-split").addEventListener("change",render);
-byId("reset-sample").addEventListener("click",()=>{state.books=sample();state.source="Synthetic sample";byId("config").reset();byId("holdout-split").value="70";render();});
-byId("upload").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>2_000_000)throw Error("History file exceeds the 2 MB demo limit.");state.books=normalize(JSON.parse(await file.text()));state.source="Imported history";render();}catch(err){error(err.message||"Invalid history JSON.");}finally{e.target.value="";}});
+let historyImport=0;
+byId("reset-sample").addEventListener("click",()=>{historyImport++;byId("upload").value="";state.books=sample();state.source="Synthetic sample";byId("config").reset();byId("holdout-split").value="70";render();});
+byId("upload").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;const token=++historyImport;try{if(file.size>2_000_000)throw Error("History file exceeds the 2 MB demo limit.");const books=normalize(JSON.parse(await file.text()));if(token!==historyImport)return;state.books=books;state.source="Imported history";render();}catch(err){if(token===historyImport)error("Import rejected; previous dataset retained. "+(err.message||"Invalid history JSON."));}finally{if(token===historyImport)e.target.value="";}});
 const journalState={data:sampleJournal(),source:"Synthetic browser example"};
 function renderJournal(){
   const j=journalState.data,p=j.paper,quote=j.symbol.split("-")[1];
@@ -117,7 +118,8 @@ function selectView(journal){
 }
 byId("show-replay").addEventListener("click",()=>selectView(false));
 byId("show-journal").addEventListener("click",()=>selectView(true));
-byId("journal-sample").addEventListener("click",()=>{journalState.data=sampleJournal();journalState.source="Synthetic browser example";renderJournal();});
-byId("journal-upload").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>2_000_000)throw Error("Journal exceeds the 2 MB limit.");journalState.data=parseJournal(JSON.parse(await file.text()));journalState.source="Imported local journal";renderJournal();}catch(err){const message=byId("journal-message");message.classList.add("error");message.textContent=err.message||"Invalid journal file.";}finally{e.target.value="";}});
+let journalImport=0;
+byId("journal-sample").addEventListener("click",()=>{journalImport++;byId("journal-upload").value="";journalState.data=sampleJournal();journalState.source="Synthetic browser example";renderJournal();});
+byId("journal-upload").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;const token=++journalImport;try{if(file.size>2_000_000)throw Error("Journal exceeds the 2 MB limit.");const data=parseJournal(JSON.parse(await file.text()));if(token!==journalImport)return;journalState.data=data;journalState.source="Imported local journal";renderJournal();}catch(err){if(token===journalImport){const message=byId("journal-message");message.classList.add("error");message.textContent="Import rejected; previous journal retained. "+(err.message||"Invalid journal file.");}}finally{if(token===journalImport)e.target.value="";}});
 window.addEventListener("resize",()=>{chart();if(!byId("journal-view").hidden&&journalState.data.paper)drawChart(byId("journal-plot"),journalState.data.paper.points,journalState.data.initial);});
 render();

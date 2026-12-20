@@ -2,7 +2,7 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v0.7 — descriptive statistics and chronological holdout
+## v0.8 — reliability and security review
 
 Public UK Revolut X order-book snapshots and append-only local SQLite history. Python 3.11+; no external Python
 dependencies. Start in the repository root:
@@ -208,11 +208,19 @@ repository administrators must enable Pages from the repository settings.
 4. Compare fixed illustrative policies with cash and buy-and-hold benchmarks (implemented).
 5. Bounded public data collection and foreground virtual sessions (implemented).
 6. Research dashboard and virtual journal review (implemented).
-7. Descriptive statistics and chronological holdout (this milestone).
+7. Descriptive statistics and chronological holdout (implemented).
+8. Reliability hardening and documented [threat model](THREAT_MODEL.md) (this milestone).
+9. MVP acceptance, live public-capture verification and residual-risk review (pending).
+10. v1.0 educational research MVP (pending human release decision).
+11. Any external integration requires a separate review (proposed).
 
 No strategy has demonstrated a positive edge.
 
-## MVP release gates (proposed)
+## MVP release gates
+
+See [THREAT_MODEL.md](THREAT_MODEL.md) for the risk register, trust boundaries,
+security controls and required acceptance evidence. See [SECURITY.md](SECURITY.md)
+for reporting guidance. No integration or release is authorized by this milestone.
 
 Before v1.0 or any integration with another project or service:
 - Reconcile and document the trust boundaries, threat model and abuse cases.

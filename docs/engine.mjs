@@ -2,7 +2,7 @@
 const positive = n => Number.isFinite(n) && n > 0;
 const finiteDecimal = value => {
   if (typeof value !== "string" && typeof value !== "number") throw Error("Invalid numeric field.");
-  if (typeof value === "string" && !value.trim()) throw Error("Invalid numeric field.");
+  if (typeof value === "string" && (value.length > 80 || !/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(value))) throw Error("Invalid numeric field.");
   const n = Number(value);
   if (!positive(n) || n < 1e-20 || n > 1e20) throw Error("Invalid price or quantity.");
   return n;
@@ -11,9 +11,9 @@ export function normalize(raw) {
   if (!Array.isArray(raw) || raw.length < 2 || raw.length > 1000) throw Error("Select JSON history with 2–1,000 observations.");
   const books = raw.map(row => {
     if (!row || typeof row.symbol !== "string" || !/^[A-Z0-9]{2,12}-[A-Z0-9]{2,12}$/.test(row.symbol) || row.region !== "UK") throw Error("Expected a UK NanoTrade history export.");
-    if (typeof row.timestamp_utc !== "string") throw Error("Missing UTC timestamp.");
+    if (typeof row.timestamp_utc !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$/.test(row.timestamp_utc)) throw Error("Expected an explicit UTC timestamp.");
     const timestamp = Date.parse(row.timestamp_utc);
-    if (!Number.isFinite(timestamp) || timestamp <= 0) throw Error("Invalid timestamp.");
+    if (!Number.isFinite(timestamp) || timestamp <= 0 || new Date(timestamp).toISOString().slice(0,19) !== row.timestamp_utc.slice(0,19)) throw Error("Invalid timestamp.");
     const levels = (items, descending) => {
       if (!Array.isArray(items) || items.length < 1 || items.length > 50) throw Error("Invalid order-book depth.");
       const out = items.map(x => ({price: finiteDecimal(x?.price), quantity: finiteDecimal(x?.quantity)}));
