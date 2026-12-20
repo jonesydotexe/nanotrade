@@ -17,6 +17,7 @@ from .quality import summarize_quality
 from .statistics import chronological_holdout
 from .session import run_session, validate_collection, validate_paper
 from .scanner import collect_scan
+from .monitor import collect_monitor, load_monitor, summarize_monitor
 
 
 def snapshot_result(book):
@@ -94,8 +95,19 @@ def main(argv=None):
 
     scan = sub.add_parser("scan", help="Record public UK GBP catalogue, quotes and optional bounded depth as JSON")
     scan.add_argument("--depth-books", type=int, default=3, help="Alphabetically sampled books, 0–5")
+    monitor = sub.add_parser("monitor", help="Capture a bounded public GBP ticker session as JSON")
+    monitor.add_argument("--count", type=int, default=3, help="Number of rounds (2–12)")
+    monitor.add_argument("--interval", type=int, default=10, help="Seconds after each completed round (5–60)")
+    spreads = sub.add_parser("spreads", help="Offline spread statistics for a monitor JSON file")
+    spreads.add_argument("path", type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.command == "monitor":
+            print(json.dumps(collect_monitor(args.count, args.interval), separators=(",", ":")))
+            return 0
+        if args.command == "spreads":
+            print(json.dumps(summarize_monitor(load_monitor(args.path)), indent=2))
+            return 0
         if args.command == "scan":
             print(json.dumps(collect_scan(args.depth_books), indent=2))
             return 0

@@ -29,7 +29,7 @@ def get_public(path):
     if path not in (PAIR_PATH, TICKER_PATH):
         raise FeedError("unsupported scanner endpoint")
     req = Request(ORIGIN + path, method="GET",
-                  headers={"Accept": "application/json", "User-Agent": "nanotrade/1.1.0"})
+                  headers={"Accept": "application/json", "User-Agent": "nanotrade/1.2.0"})
     try:
         with build_opener(NoRedirect()).open(req, timeout=10) as response:
             body = response.read(MAX_BYTES + 1)

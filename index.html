@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>NanoTrade · Research lab</title>
-  <link rel="stylesheet" href="docs/assets/e252752c5c389247eabf/styles.css">
+  <link rel="stylesheet" href="docs/assets/bb0178ea3c27963f1d20/styles.css">
 </head>
 <body>
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true">N</span><div><strong>NanoTrade</strong><span>Research lab</span></div></div><div class="top-actions"><span class="pill">Simulation only</span><label class="theme-label">Theme<select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div></header>
@@ -17,6 +17,7 @@
     <button type="button" id="show-replay" aria-pressed="true">Market replay</button>
     <button type="button" id="show-journal" aria-pressed="false">Paper journal</button>
     <button type="button" id="show-scanner" aria-pressed="false">Market scanner</button>
+    <button type="button" id="show-monitor" aria-pressed="false">Market monitor</button>
     <button type="button" id="show-tutorial" aria-pressed="false">Tutorial</button>
   </nav>
   <div id="replay-view">
@@ -133,6 +134,33 @@
       <p class="note">Minimum cost uses recorded best ask, both exchange minima, whole base increments, rounded-up quote cost and assumed fee. It does not account for execution through deeper levels, changing quotes, account restrictions or actual fee tiers. Displayed depth and volume are not guarantees of fills. Recorded estimates are not current order eligibility or investment rankings.</p>
     </section>
   </section>
+  <section id="monitor-view" hidden>
+    <section class="panel">
+      <div class="panel-head"><h2>Market monitor</h2><span class="source" id="monitor-source">Synthetic example</span></div>
+      <p class="note lead">Review repeated recorded GBP quotes. This is not a live stream; capture sessions are started manually.</p>
+      <div class="actions">
+        <label class="upload">Import monitor JSON<input type="file" id="monitor-upload" accept=".json,application/json"></label>
+        <button type="button" id="monitor-sample">Reset monitor example</button>
+      </div>
+      <p class="message" id="monitor-message" role="status"></p>
+      <details class="capture-help"><summary>Capture a public monitoring session</summary><p>Run the <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/monitor-public.yml">manual monitoring workflow</a> after it is merged and import its monitor.json, or run <code>python -m nanotrade monitor --count 3 --interval 10 &gt; monitor.json</code> locally. No accounts, polling from this page, or automatic orders.</p></details>
+    </section>
+    <section class="metrics" aria-label="Monitoring coverage">
+      <article class="metric"><span>Rounds</span><strong id="monitor-rounds">—</strong><small>Recorded ticker collections</small></article>
+      <article class="metric"><span>Markets</span><strong id="monitor-markets">—</strong><small>Distinct recorded GBP pairs</small></article>
+      <article class="metric"><span>Quoted observations</span><strong id="monitor-quotes">—</strong><small>Valid quotes / possible rows</small></article>
+      <article class="metric"><span>Observed window</span><strong id="monitor-window">—</strong><small>First to last ticker timestamp</small></article>
+    </section>
+    <section class="panel"><div class="panel-head"><h2>Historical spreads (bps)</h2></div>
+      <p class="note" id="monitor-dates"></p>
+      <div class="scroll-table"><table><thead><tr><th>Market</th><th>Quotes / rounds</th><th>Latest</th><th>Median</th><th>P90</th><th>Min</th><th>Max</th><th>Max gap (s)</th></tr></thead><tbody id="monitor-rows"></tbody></table></div>
+      <p class="note">Spread = (ask − bid) / midpoint × 10,000, rounded up to 0.01 bps. The median rounds up to 0.01 bps; P90 uses nearest rank. Missing quotes are not zero, and latest refers to the final round only. Max gap measures intervals between valid observed quotes. These sparse measurements are not forecasts, market rankings, or evidence of an edge.</p>
+    </section>
+    <section class="panel"><div class="panel-head"><h2 id="monitor-series-title">Observed spreads</h2></div>
+      <label>Market<select id="monitor-market"></select></label>
+      <div class="scroll-table"><table><thead><tr><th>Recorded UTC</th><th>Spread (bps)</th><th>Relative to observed max</th></tr></thead><tbody id="monitor-series"></tbody></table></div>
+    </section>
+  </section>
   <section id="tutorial-view" hidden>
     <section class="panel">
       <div class="panel-head"><h2>Learn to use NanoTrade</h2><span id="lesson-progress" class="source">Lesson 1</span></div>
@@ -146,6 +174,6 @@
   </section>
 </main>
 <footer><span>No API keys · No account access · No orders · Local file import only</span></footer>
-<script type="module" src="docs/assets/e252752c5c389247eabf/demo.mjs"></script>
+<script type="module" src="docs/assets/bb0178ea3c27963f1d20/demo.mjs"></script>
 </body>
 </html>

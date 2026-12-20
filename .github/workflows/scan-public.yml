@@ -30,3 +30,20 @@ jobs:
           path: data/scan.json
           retention-days: 3
           if-no-files-found: error
+      # The existing workflow is registered on main. The new monitor workflow
+      # cannot be dispatched before merge, so an explicit dev dispatch runs
+      # this one additional finite acceptance session after the scanner.
+      - name: Capture public monitoring acceptance (dev only)
+        if: github.ref == 'refs/heads/dev'
+        run: |
+          sleep 2
+          python -m nanotrade monitor --count 3 --interval 10 > data/monitor.json
+          node tools/validate_monitor.mjs data/monitor.json
+          python -m nanotrade spreads data/monitor.json > /dev/null
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.ref == 'refs/heads/dev'
+        with:
+          name: nanotrade-public-monitor
+          path: data/monitor.json
+          retention-days: 3
+          if-no-files-found: error

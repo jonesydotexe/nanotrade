@@ -171,6 +171,22 @@ def main():
                 expect(page.locator("#scan-count")).to_have_text("2")
                 page.get_by_role("button",name="Reset synthetic example").click()
                 expect(page.locator("#scan-source")).to_have_text("Synthetic example")
+                page.get_by_role("button",name="Market monitor").click()
+                expect(page.locator("#monitor-rounds")).to_have_text("4")
+                expect(page.locator("#monitor-quotes")).to_have_text("7 / 8")
+                page.select_option("#monitor-market","ETH-GBP")
+                expect(page.locator("#monitor-series tr")).to_have_count(4)
+                assert "No quote" in page.locator("#monitor-series").inner_text()
+                fixture_monitor=(ROOT / "tests/fixtures/synthetic-monitor.json").read_bytes()
+                page.locator("#monitor-upload").set_input_files({"name":"monitor.json","mimeType":"application/json","buffer":fixture_monitor})
+                expect(page.locator("#monitor-source")).to_have_text("Imported recorded monitor")
+                expect(page.locator("#monitor-quotes")).to_have_text("5 / 6")
+                page.locator("#monitor-upload").set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b'{}'})
+                expect(page.locator("#monitor-message")).to_have_text(re.compile("Import rejected"))
+                expect(page.locator("#monitor-quotes")).to_have_text("5 / 6")
+                page.get_by_role("button",name="Reset monitor example").click()
+                expect(page.locator("#monitor-source")).to_have_text("Synthetic example")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.get_by_role("button",name="Tutorial").click()
                 expect(page.locator("#lesson-progress")).to_have_text("Lesson 1 / 6 · 0 correct")
                 page.get_by_role("radio",name="Only hypothetical calculations change").check()
@@ -185,7 +201,7 @@ def main():
                 assert not errors, errors
                 assert not external, external
                 assert not legacy_assets, legacy_assets
-                assert {p.rsplit("/",1)[-1] for p in asset_paths} == {"styles.css","demo.mjs","engine.mjs","journal.mjs","scanner.mjs","workbench.mjs"}
+                assert {p.rsplit("/",1)[-1] for p in asset_paths} == {"styles.css","demo.mjs","engine.mjs","journal.mjs","scanner.mjs","workbench.mjs","monitor.mjs"}
                 assert len({p.rsplit("/",1)[0] for p in asset_paths}) == 1
                 page.close()
                 print(f"{width}x{height}: dashboard/docs, replay/journal, scanner/tutorial, validation, no overflow or external requests")

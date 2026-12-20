@@ -7,17 +7,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>NanoTrade · Documentation</title>
-<link rel="stylesheet" href="assets/e252752c5c389247eabf/styles.css">
+<link rel="stylesheet" href="assets/bb0178ea3c27963f1d20/styles.css">
 </head>
 <body>
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true">N</span><div><strong>NanoTrade</strong><span>Documentation</span></div></div><a class="repo" href="../">Dashboard</a></header>
 <main class="documentation">
 <section class="intro"><div><h1>Documentation</h1><p>Research and paper-trading tools for recorded cryptocurrency markets.</p></div></section>
-<section class="panel"><h2>Start here</h2><ol><li>Open the <a href="../">dashboard</a> and select Tutorial.</li><li>Use the scanner's synthetic example to configure a virtual bankroll and compare minimum estimated costs.</li><li>Import a public scanner snapshot to examine historical UK GBP quotes.</li><li>Use Market replay to compare fixed virtual policies, and Paper journal to review a simulated session.</li></ol></section>
+<section class="panel"><h2>Start here</h2><ol><li>Open the <a href="../">dashboard</a> and select Tutorial.</li><li>Use the scanner's synthetic example to configure a virtual bankroll and compare minimum estimated costs.</li><li>Import a public scanner snapshot to examine historical UK GBP quotes.</li><li>Select Market monitor to inspect a sequence of recorded spreads.</li><li>Use Market replay to compare fixed virtual policies, and Paper journal to review a simulated session.</li></ol></section>
 <section class="panel"><h2>Record market data</h2><p>With Python 3.11+ and the repository checked out, run the following from its root.</p><pre><code>python -m nanotrade scan &gt; scan.json
+python -m nanotrade monitor --count 3 --interval 10 &gt; monitor.json
+python -m nanotrade spreads monitor.json
 python -m nanotrade collect --count 48 --interval 5
-python -m nanotrade history --limit 48 --json &gt; history.json</code></pre><p>Or use the manual GitHub workflows: <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/scan-public.yml">public scan</a> and <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/capture-public.yml">public history capture</a>. Extract and import the relevant JSON file locally. The dashboard itself has no network API access.</p></section>
+python -m nanotrade history --limit 48 --json &gt; history.json</code></pre><p>Or use the manual GitHub workflows: <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/scan-public.yml">public scan</a>, <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/monitor-public.yml">public monitoring</a>, and <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/capture-public.yml">public history capture</a>. Extract and import the relevant JSON file locally. The dashboard itself has no network API access.</p></section>
 <section class="panel"><h2>What the scanner measures</h2><p>Minimum base and quote quantities, step increments, historical best bid/ask spread, recorded 24-hour quote volume, and a bounded alphabetical sample of top-five bid and ask depth. Fees are user assumptions. Affordability is an estimate from a recorded best ask, not an exchange order-validation result.</p></section>
+<section class="panel"><h2>Market monitoring</h2><p>Start a finite session manually (2–12 rounds, 5–60 seconds between completed rounds). Import monitor.json into Market monitor. Compare the recorded latest, median, nearest-rank P90 and min/max spread in basis points, and review quote coverage and observed gaps. Missing quotes are not backfilled. There is no browser polling, order execution, or guarantee that recorded spread predicts future market conditions.</p></section>
 <section class="panel"><h2>Limits and security</h2><p>Public UK data only. No keys, private balances, leverage, real orders, browser uploads, telemetry or automated transfers. Market data can be stale, incomplete or inaccurate. Simulated performance cannot establish profitability. All bankroll and tutorial inputs stay in memory.</p><p>See the <a href="https://github.com/jonesydotexe/nanotrade/blob/main/README.md">project README</a>, <a href="https://github.com/jonesydotexe/nanotrade/blob/main/THREAT_MODEL.md">threat model</a> and <a href="https://github.com/jonesydotexe/nanotrade/blob/main/SECURITY.md">security policy</a>.</p></section>
 </main>
 <footer><a href="../">Return to dashboard</a></footer>
