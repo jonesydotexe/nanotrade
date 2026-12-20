@@ -199,9 +199,10 @@ point arithmetic; the Python CLI uses Decimal and remains canonical.
 The dashboard and documentation reference a content-addressed asset bundle. Edit the canonical source files in `ui/`, then run `python tools/bundle_ui.py --write` and commit the new bundle plus both index files (CI verifies them). Previous bundles and legacy unversioned files under docs/ are retained byte-for-byte; cached pages may still reference them. There is no runtime build or new network dependency.
 
 Run locally from the repository root with
-`python -m http.server 8000 --directory docs`, then visit
-`http://localhost:8000`. GitHub Pages can serve `main` / `docs` after merge;
-repository administrators must enable Pages from the repository settings.
+`python -m http.server 8000`, then visit
+`http://localhost:8000/` for the dashboard or `http://localhost:8000/docs/`
+for documentation. GitHub Pages should serve `main` / `(root)` after merge;
+no change to the existing root-based deployment is required.
 
 ## Boundaries
 
