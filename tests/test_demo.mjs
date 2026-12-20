@@ -72,3 +72,20 @@ test("quality reports observation gaps and spread",()=>{
   assert.equal(q.observations,48);assert.equal(q.medianGap,60);assert.equal(q.gapsOver,47);
   assert.ok(q.medianSpread>0);
 });
+
+import {describe,holdout} from "../docs/engine.mjs";
+test("disjoint chronological holdout restarts fixed policies",()=>{
+  const books=sample(),report=holdout(books,opts);
+  assert.equal(report.development.observations,33);
+  assert.equal(report.holdout.observations,15);
+  assert.ok(report.development.last<report.holdout.first);
+  assert.equal(report.holdout.strategies.cash.returnPct,0);
+  const changed=books.map((book,i)=>i<33?book:{...book,bids:book.bids.map(b=>({...b,price:b.price+10})),asks:book.asks.map(a=>({...a,price:a.price+10}))});
+  assert.deepEqual(report.development,holdout(changed,opts).development);
+});
+test("undefined sell-event mean is not fabricated and bad split rejected",()=>{
+  const r=replay(sample(),{...opts,benchmark:"cash"});
+  assert.equal(describe(r).meanRealizedSellPnl,null);
+  assert.throws(()=>holdout(sample().slice(0,15),opts));
+  assert.throws(()=>holdout(sample(),opts,90));
+});

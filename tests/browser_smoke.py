@@ -34,6 +34,10 @@ def main():
                 page.wait_for_function("document.querySelector('#observations').textContent === '48 observations'")
                 assert "GBP" in page.locator("#equity").inner_text()
                 assert page.locator("#comparison-rows tr").count() == 5
+                assert page.locator("#holdout-rows tr").count() == 5
+                assert page.locator("#holdout-count").inner_text() == "33 development / 15 holdout"
+                page.select_option("#holdout-split", "50")
+                assert page.locator("#holdout-count").inner_text() == "24 development / 24 holdout"
                 page.get_by_text("Use real recorded market data", exact=True).click()
                 assert page.get_by_role("link", name="manual public-data capture workflow").is_visible()
                 page.get_by_text("Use real recorded market data", exact=True).click()
@@ -60,6 +64,7 @@ def main():
                 page.wait_for_function("document.querySelector('#observations').textContent === '2 observations'")
                 assert "Imported history" in page.locator("#source-label").inner_text()
                 assert "At least 13" in page.locator("#comparison-rows").inner_text()
+                assert "At least 13" in page.locator("#holdout-rows").inner_text()
                 page.locator("#upload").set_input_files({
                     "name": "bad.json", "mimeType": "application/json", "buffer": b"[]",
                 })

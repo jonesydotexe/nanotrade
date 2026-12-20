@@ -118,3 +118,38 @@ export function quality(books,gapSeconds){
     medianGap:gaps.length?median(gaps):null,maxGap:gaps.length?Math.max(...gaps):null,
     gapsOver:gaps.filter(x=>x>gapSeconds).length,medianSpread:median(spreads),maxSpread:Math.max(...spreads)};
 }
+export function describe(result){
+  const changes=[];
+  let undefinedIntervals=0;
+  for(let i=1;i<result.points.length;i++){
+    const previous=result.points[i-1].equity;
+    if(previous===0)undefinedIntervals++;
+    else changes.push((result.points[i].equity-previous)/previous*100);
+  }
+  const mean=changes.length?changes.reduce((a,b)=>a+b,0)/changes.length:null;
+  const volatility=changes.length>=2?Math.sqrt(changes.reduce((a,b)=>a+(b-mean)**2,0)/(changes.length-1)):null;
+  let units=0,cost=0;const realized=[];
+  for(const fill of result.fills){
+    if(fill.side==="Buy"){units+=fill.quantity;cost+=fill.gross+fill.fee;}
+    else{
+      const qty=Math.min(units,fill.quantity);
+      if(qty<=0||fill.quantity-units>Math.max(1e-12,units*1e-9))throw Error("Virtual inventory mismatch.");
+      const basis=qty===units?cost:cost*qty/units;
+      realized.push(fill.gross-fill.fee-basis);units-=qty;cost-=basis;
+    }
+  }
+  return {meanObservationReturn:mean,observationVolatility:volatility,undefinedIntervals,
+    realizedSellEvents:realized.length,meanRealizedSellPnl:realized.length?realized.reduce((a,b)=>a+b,0)/realized.length:null,
+    positiveSellEventPct:realized.length?100*realized.filter(x=>x>0).length/realized.length:null};
+}
+export function holdout(books,options,splitPercent=70){
+  if(!Number.isInteger(splitPercent)||splitPercent<50||splitPercent>80)throw Error("Development split must be 50–80%.");
+  const cut=Math.floor(books.length*splitPercent/100),dev=books.slice(0,cut),test=books.slice(cut);
+  if(dev.length<comparisonMinimum||test.length<comparisonMinimum)throw Error("At least 13 observations in each segment are required ("+dev.length+" / "+test.length+").");
+  const segment=items=>{
+    const results=compare(items,options);
+    return {observations:items.length,first:items[0].timestamp,last:items.at(-1).timestamp,
+      strategies:Object.fromEntries(Object.entries(results).map(([name,r])=>[name,{returnPct:r.returnPct,drawdown:r.drawdown,excessVsBuyHold:r.returnPct-results["buy-hold"].returnPct,excessVsCash:r.returnPct-results.cash.returnPct,...describe(r)}]))};
+  };
+  return {development:segment(dev),holdout:segment(test)};
+}
