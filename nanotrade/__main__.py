@@ -11,6 +11,8 @@ from .feed import FeedError, fetch_order_book
 from .backtest import SimulationError, simulate
 from .strategies import STRATEGIES, compare, make_policy
 from .store import DEFAULT_DB, StoreError, read_history, record_snapshot
+from .journal import JournalError, journal_summary, load_journal
+from .quality import summarize_quality
 from .session import run_session, validate_collection, validate_paper
 
 
@@ -75,8 +77,43 @@ def main(argv=None):
     paper.add_argument("--max-gap-seconds", type=int, default=300)
     paper.add_argument("--journal", type=Path, help="New local JSON journal path (never overwritten)")
 
+    quality = sub.add_parser("quality", help="Summarize recorded data coverage and spreads")
+    quality.add_argument("--symbol", default="BTC-GBP")
+    quality.add_argument("--db", default=str(DEFAULT_DB))
+    quality.add_argument("--limit", type=int, default=1000)
+    quality.add_argument("--max-gap-seconds", type=int, default=300)
+    quality.add_argument("--json", action="store_true")
+    journal_review = sub.add_parser("journal", help="Validate and review a local paper-session JSON file")
+    journal_review.add_argument("path", type=Path)
+    journal_review.add_argument("--json", action="store_true")
+
     args = parser.parse_args(argv)
     try:
+        if args.command == "journal":
+            summary = journal_summary(load_journal(args.path))
+            summary["warning"] = "Virtual session only; internal check is not source authentication."
+            if args.json:
+                print(json.dumps(summary, indent=2))
+            else:
+                for key, value in summary.items():
+                    if key != "virtual_result":
+                        print(f"{key:25} {value}")
+                if summary["virtual_result"] is not None:
+                    for key, value in summary["virtual_result"].items():
+                        print(f"{key:25} {value}")
+                else:
+                    print("No virtual result available.")
+            return 0
+        if args.command == "quality":
+            report = summarize_quality(reversed(read_history(args.db, args.symbol, args.limit)),
+                                       max_gap_seconds=args.max_gap_seconds)
+            if args.json:
+                print(json.dumps(report, default=str, indent=2))
+            else:
+                print("Recorded coverage only — not a complete market feed")
+                for key, value in report.items():
+                    print(f"{key:25} {value}")
+            return 0
         if args.command in {"collect", "paper"}:
             validate_collection(args.symbol, args.count, args.interval, args.limit)
             strategy = args.strategy if args.command == "paper" else None
@@ -195,7 +232,7 @@ def main(argv=None):
         result = snapshot_result(book)
         if args.command == "record":
             result["recorded"] = record_snapshot(args.db, book)
-    except (FeedError, StoreError, SimulationError) as exc:
+    except (FeedError, StoreError, SimulationError, JournalError) as exc:
         print(f"nanotrade: {exc}", file=sys.stderr)
         return 1
 

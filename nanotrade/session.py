@@ -29,7 +29,7 @@ class SessionReport:
     assumptions: dict | None
 
     def as_dict(self):
-        return asdict(self)
+        return {"schema_version": 1, **asdict(self)}
 
 
 def validate_collection(symbol, count, interval_seconds, limit):

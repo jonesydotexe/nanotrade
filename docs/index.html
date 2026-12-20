@@ -11,6 +11,11 @@
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true">N</span><div><strong>NanoTrade</strong><span>Research lab</span></div></div><span class="pill">Simulation only</span></header>
 <main>
   <section class="intro"><div><p class="eyebrow">Offline market replay</p><h1>Market research</h1><p>Replay recorded order books and explore hypothetical execution costs, without placing a trade.</p></div><a href="https://github.com/jonesydotexe/nanotrade" class="repo">GitHub ↗</a></section>
+  <nav aria-label="Research views" class="view-switch">
+    <button type="button" id="show-replay" aria-pressed="true">Market replay</button>
+    <button type="button" id="show-journal" aria-pressed="false">Paper journal</button>
+  </nav>
+  <div id="replay-view">
   <section class="panel controls" aria-labelledby="setup-title">
     <div class="panel-head"><h2 id="setup-title">Experiment</h2><span id="source-label" class="source">Synthetic sample · BTC/GBP</span></div>
     <form id="config">
@@ -28,6 +33,15 @@
     </form>
     <p id="message" role="status" class="message">Synthetic data for demonstration. Fee and quantity-step assumptions are illustrative.</p>
     <details class="capture-help"><summary>Use real recorded market data</summary><p>Run the <a href="https://github.com/jonesydotexe/nanotrade/actions/workflows/capture-public.yml">manual public-data capture workflow</a>, download its history artifact, extract <code>history.json</code>, then import it above. Or export local CLI history using <code>python -m nanotrade history --json</code>. The demo itself never calls the exchange.</p></details>
+  </section>
+  <section class="panel quality-panel" aria-labelledby="quality-title">
+    <div class="panel-head"><h2 id="quality-title">Recorded data quality</h2><span class="muted">Observations, not a complete feed</span></div>
+    <div class="quality-grid">
+      <div><span>Coverage</span><strong id="quality-span">—</strong></div>
+      <div><span>Median interval</span><strong id="quality-gap">—</strong></div>
+      <div><span>Gaps over limit</span><strong id="quality-missing">—</strong></div>
+      <div><span>Median spread</span><strong id="quality-spread">—</strong></div>
+    </div>
   </section>
   <section id="metrics" class="metrics" aria-label="Simulation results">
     <article class="metric"><span>Final marked equity</span><strong id="equity">—</strong><small>Cash + holdings at best bid</small></article>
@@ -49,6 +63,35 @@
     <div class="scroll-table"><table><thead><tr><th>Observation</th><th>Side</th><th>Units</th><th>Quote value</th><th>Fee</th></tr></thead><tbody id="fills"></tbody></table></div>
     <p class="note">Next-observation fills use displayed depth only. Best-bid marked equity is not a guaranteed liquidation value. The browser demo uses approximate arithmetic; use the Python CLI for decimal-accurate research.</p>
   </section>
+  </div>
+  <div id="journal-view" hidden>
+    <section class="panel controls">
+      <div class="panel-head"><h2>Paper session journal</h2><span class="source" id="journal-source">Synthetic browser example</span></div>
+      <p class="muted">Review an exported NanoTrade paper session locally. No data is uploaded or stored by this page.</p>
+      <div class="actions">
+        <label class="upload">Import paper journal JSON<input type="file" id="journal-upload" accept=".json,application/json"></label>
+        <button type="button" id="journal-sample">Load synthetic example</button>
+      </div>
+      <p class="message" id="journal-message" role="status">Virtual data only. Internal checks do not establish source authenticity.</p>
+      <div class="quality-grid journal-meta">
+        <div><span>Status</span><strong id="journal-status">—</strong></div>
+        <div><span>Strategy</span><strong id="journal-strategy">—</strong></div>
+        <div><span>Unique / requested</span><strong id="journal-count">—</strong></div>
+        <div><span>Assumed fee</span><strong id="journal-fee-bps">—</strong></div>
+      </div>
+    </section>
+    <section class="metrics" aria-label="Paper journal results">
+      <article class="metric"><span>Final marked equity</span><strong id="journal-equity">—</strong><small>Virtual cash + units at bid</small></article>
+      <article class="metric"><span>Simulated return</span><strong id="journal-return">—</strong><small>Not a forecast</small></article>
+      <article class="metric"><span>Maximum drawdown</span><strong id="journal-drawdown">—</strong><small>Peak-to-trough loss</small></article>
+      <article class="metric"><span>Fees modelled</span><strong id="journal-fees">—</strong><small id="journal-fillcount">— fills</small></article>
+    </section>
+    <section class="panel timeline"><div class="panel-head"><h2>Session equity</h2><span class="muted" id="journal-window">—</span></div><div class="chart-shell" id="journal-chart-shell"><canvas id="journal-plot" role="img" aria-label="Imported virtual paper-session equity"></canvas></div><p class="note" id="journal-no-result" hidden>No virtual result. This journal records an incomplete session or insufficient observations.</p></section>
+    <section class="panel"><div class="panel-head"><h2>Virtual fills</h2><span class="muted" id="journal-holdings">—</span></div>
+      <div class="scroll-table"><table><thead><tr><th>Observation</th><th>Side</th><th>Units</th><th>Quote value</th><th>Fee</th></tr></thead><tbody id="journal-fills"></tbody></table></div>
+      <p class="note">This is a virtual execution journal, not a brokerage statement. Imported figures are checked for internal consistency, not independently verified market history.</p>
+    </section>
+  </div>
 </main>
 <footer><span>No API keys · No account access · No orders · Local file import only</span></footer>
 <script type="module" src="demo.mjs"></script>

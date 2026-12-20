@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "mode": "paper",
+  "symbol": "BTC-GBP",
+  "status": "completed",
+  "error": null,
+  "requested": 3,
+  "attempted": 3,
+  "observations": 3,
+  "inserted": 3,
+  "duplicates": 0,
+  "interval_seconds": 10,
+  "paper": {
+    "symbol": "BTC-GBP",
+    "initial_cash": "100",
+    "final_equity": "98.91100",
+    "return_pct": "-1.08900",
+    "max_drawdown_pct": "1.08900",
+    "total_fees": "0.09900",
+    "final_cash": "0.90100",
+    "final_units": "0.99",
+    "expired_signals": 0,
+    "unfilled_signals": 0,
+    "terminal_signal_unexecuted": false,
+    "fills": [
+      {
+        "timestamp_ms": 1785313443816,
+        "side": "buy",
+        "quantity": "0.99",
+        "gross_quote": "99.00",
+        "fee_quote": "0.09900",
+        "remaining": "0.90100"
+      }
+    ],
+    "points": [
+      {
+        "timestamp_ms": 1785313433816,
+        "cash": "100",
+        "units": "0",
+        "equity": "100"
+      },
+      {
+        "timestamp_ms": 1785313443816,
+        "cash": "0.90100",
+        "units": "0.99",
+        "equity": "98.91100"
+      },
+      {
+        "timestamp_ms": 1785313473816,
+        "cash": "0.90100",
+        "units": "0.99",
+        "equity": "98.91100"
+      }
+    ]
+  },
+  "strategy": "buy-hold",
+  "assumptions": {
+    "initial_cash": "100",
+    "fee_bps": "10",
+    "quantity_step": "0.01",
+    "max_execution_gap_ms": 300000
+  }
+}

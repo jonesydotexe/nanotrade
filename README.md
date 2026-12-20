@@ -2,7 +2,7 @@
 
 Modular cryptocurrency market research, backtesting and paper-trading engine.
 
-## v0.5 — foreground paper sessions
+## v0.6 — research dashboard and journal review
 
 Public UK Revolut X order-book snapshots and append-only local SQLite history. Python 3.11+; no external Python
 dependencies. Start in the repository root:
@@ -18,6 +18,8 @@ python -m nanotrade backtest --strategy buy-hold --cash 100 --fee-bps 10
 python -m nanotrade compare --cash 100 --fee-bps 10
 python -m nanotrade collect --count 13 --interval 10
 python -m nanotrade paper --strategy cash --cash 100 --fee-bps 10 --count 13 --interval 10 --journal data/paper-session.json
+python -m nanotrade quality --max-gap-seconds 300
+python -m nanotrade journal data/paper-session.json
 python -m unittest discover -s tests -v
 ```
 
@@ -132,6 +134,27 @@ Pages demo. The artifact expires after three days. Nothing runs on a schedule.
 The live endpoint and availability from the runner must be verified by an
 actual manual run; CI tests do not call the exchange.
 
+## Dashboard and journal review
+
+The offline `quality` command reports recorded span, observation count, median
+and maximum time gap, gaps exceeding a configurable threshold, and observed
+median/maximum spread in basis points. These describe recorded observations,
+not continuous market coverage or guaranteed executable liquidity.
+
+The `journal PATH` command inspects a local paper-session JSON file, including
+simulation status, virtual returns/drawdown/costs, and observation counts.
+Its versioned format accepts legacy v0.5 unversioned reports. The Python
+validator checks internal shape, chronology, portfolio totals, drawdown,
+and fee arithmetic; it cannot authenticate a source or reconstruct actual
+execution without the original data. Partial journals are distinguished
+from completed sessions.
+
+Pages has separate **Market replay** and **Paper journal** views, with a clearly
+labelled synthetic example and optional file import. The browser validates
+imported reports approximately, using floating-point arithmetic, and displays
+virtual equity, fills, assumptions and incomplete-session warnings. Imported
+files are not sent anywhere or persisted by the page. Python remains canonical.
+
 ## Browser demo (GitHub Pages)
 
 Static, mobile-friendly demo in `docs/`, with a five-policy comparison, clearly labelled synthetic
@@ -159,7 +182,7 @@ repository administrators must enable Pages from the repository settings.
 2. Timestamped local snapshot storage and data-quality checks (implemented).
 3. Deterministic offline snapshot simulator with explicit costs (implemented).
 4. Compare fixed illustrative policies with cash and buy-and-hold benchmarks (implemented).
-5. Bounded public data collection and foreground virtual sessions (this milestone).
-6. Research dashboard and virtual journal review.
+5. Bounded public data collection and foreground virtual sessions (implemented).
+6. Research dashboard and virtual journal review (this milestone).
 
 No strategy has demonstrated a positive edge.

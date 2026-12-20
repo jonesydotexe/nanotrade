@@ -66,6 +66,25 @@ def main():
                 page.wait_for_function("document.querySelector('#message').classList.contains('error')")
                 page.get_by_role("button", name="Reset sample").click()
                 assert page.locator("#observations").inner_text() == "48 observations"
+                page.get_by_role("button", name="Paper journal").click()
+                assert page.locator("#journal-source").inner_text() == "Synthetic browser example"
+                fixture = (ROOT.parent / "tests/fixtures/synthetic-paper.json").read_bytes()
+                page.locator("#journal-upload").set_input_files({
+                    "name": "synthetic-paper.json", "mimeType": "application/json",
+                    "buffer": fixture,
+                })
+                page.wait_for_function("document.querySelector('#journal-source').textContent === 'Imported local journal'")
+                assert page.locator("#journal-status").inner_text() == "completed"
+                assert page.locator("#journal-count").inner_text() == "3 / 3"
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.locator("#journal-upload").set_input_files({
+                    "name": "invalid.json", "mimeType": "application/json", "buffer": b"{}",
+                })
+                page.wait_for_function("document.querySelector('#journal-message').classList.contains('error')")
+                page.get_by_role("button", name="Load synthetic example").click()
+                assert page.locator("#journal-source").inner_text() == "Synthetic browser example"
+                page.get_by_role("button", name="Market replay").click()
+                assert page.locator("#quality-span").inner_text() == "47.0 min"
                 assert not errors, errors
                 assert not external, external
                 page.close()

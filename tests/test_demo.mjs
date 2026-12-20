@@ -44,3 +44,31 @@ test("all fixed strategies use the same sample and nonnegative balances",()=>{
 test("comparison rejects insufficient data",()=>{
   assert.throws(()=>compare(sample().slice(0,12),opts),/13 observations/);
 });
+
+import {readFileSync} from "node:fs";
+import {parseJournal,sampleJournal} from "../docs/journal.mjs";
+import {quality} from "../docs/engine.mjs";
+const journalFixture=JSON.parse(readFileSync(new URL("./fixtures/synthetic-paper.json",import.meta.url),"utf8"));
+test("Python-generated synthetic journal imports and legacy schema is supported",()=>{
+  const report=parseJournal(journalFixture);
+  assert.equal(report.status,"completed");assert.equal(report.observations,3);
+  assert.equal(report.paper.fills.length,1);
+  const legacy=structuredClone(journalFixture);delete legacy.schema_version;
+  assert.deepEqual(parseJournal(legacy),report);
+});
+test("journal rejects corrupted result and invalid timestamps",()=>{
+  const bad=structuredClone(journalFixture);bad.paper.final_equity="200";
+  assert.throws(()=>parseJournal(bad));
+  const chron=structuredClone(journalFixture);chron.paper.points[1].timestamp_ms=chron.paper.points[0].timestamp_ms;
+  assert.throws(()=>parseJournal(chron));
+});
+test("partial journal without a result and synthetic sample work",()=>{
+  const partial={...journalFixture,status:"aborted",error:"offline",attempted:1,observations:0,inserted:0,paper:null};
+  assert.equal(parseJournal(partial).paper,null);
+  assert.ok(sampleJournal().paper.fills.length>0);
+});
+test("quality reports observation gaps and spread",()=>{
+  const q=quality(sample(),30);
+  assert.equal(q.observations,48);assert.equal(q.medianGap,60);assert.equal(q.gapsOver,47);
+  assert.ok(q.medianSpread>0);
+});
