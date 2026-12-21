@@ -77,7 +77,8 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, executable_path=os.environ.get("NANOTRADE_CHROMIUM_EXECUTABLE"))
             for width, height in [(1280, 900), (393, 852)]:
-                page = browser.new_page(viewport={"width": width, "height": height}, color_scheme="light")
+                context = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light")
+                page = context.new_page()
                 errors = []
                 external = []
                 asset_paths = []
@@ -252,7 +253,7 @@ def main():
                 assert not legacy_assets, legacy_assets
                 assert {p.rsplit("/",1)[-1] for p in asset_paths} == {"styles.css","demo.mjs","engine.mjs","journal.mjs","scanner.mjs","workbench.mjs","monitor.mjs"}
                 assert len({p.rsplit("/",1)[0] for p in asset_paths}) == 1
-                page.close()
+                context.close()
                 print(f"{width}x{height}: dashboard/docs, replay/journal, scanner/tutorial, validation, no overflow or external requests")
             browser.close()
     finally:
