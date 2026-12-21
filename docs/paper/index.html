@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Paper account · NanoTrade</title>
+<link rel="stylesheet" href="paper.css">
+<script type="module" src="paper.mjs"></script>
+</head>
+<body>
+<header><a href="../../">← NanoTrade</a><b>SIMULATION ONLY</b></header>
+<main>
+<h1>Paper account</h1>
+<p>£25 opening balance · One synthetic market · Saved in this browser only</p>
+<section class="stats" aria-label="Account">
+<div>Available cash<strong id="cash">—</strong></div>
+<div>Realised P&amp;L<strong id="profit">—</strong></div>
+<div>Open lots<strong id="lots">—</strong></div>
+<div>Open cost<strong id="cost">—</strong></div>
+<div>Fees paid<strong id="fees">—</strong></div>
+</section>
+<p id="status" role="status">Loading account…</p>
+<div class="grid">
+<section><h2>Limit orders</h2>
+<form id="ticket">
+<label>Action<select id="mode"><option value="pair">Buy, then sell filled lots</option><option value="close">Sell existing lots</option></select></label>
+<div id="inputs"></div>
+<details><summary>How fills work</summary>
+<p>Each leg rests at its own limit in a separate synthetic book. Set opposing volume and the lots ahead of you. Only excess volume can fill your order. Unfilled amounts expire after each leg. No exchange is connected.</p>
+<p>Prices are pence per lot. Minimums apply on submission. Fees round up per executed leg. Realised profit uses pooled average cost, leaving fractional pennies in open cost. No valuation of unsold lots is included.</p></details>
+<button id="run" disabled>Record simulation</button>
+</form></section>
+<section><h2>Realised performance</h2>
+<p id="summary"></p>
+<canvas width="900" height="240" aria-label="Cumulative realised profit and loss, detailed in history"></canvas>
+<h2>History</h2><p>Newest first · Select a record for its assumptions and balances</p>
+<div id="history"></div>
+<button id="reset" disabled>Reset paper account</button>
+</section></div></main></body></html>
