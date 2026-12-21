@@ -13,6 +13,54 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_paper(page, url):
+    page.goto(url + "/nanotrade/docs/paper/")
+    def value(name, expected):
+        expect(page.locator("#" + name)).to_have_text(expected)
+
+    def run():
+        page.locator("#run").click()
+
+    value("cash", "£25.00")
+    run()
+    value("cash", "£25.47")
+    value("fees", "£0.03")
+    page.fill("#exit", "4")
+    run()
+    value("lots", "6")
+    value("cost", "£6.01")
+    page.reload()
+    value("profit", "£0.66")
+    page.select_option("#mode", "close")
+    page.fill("#size", "6")
+    page.fill("#sell", "90")
+    page.fill("#exit", "6")
+    run()
+    value("cash", "£25.04")
+    value("lots", "0")
+    value("profit", "£0.04")
+    expect(page.locator("#history details")).to_have_count(3)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    other = page.context.new_page()
+    other.goto(page.url)
+    run()
+    expect(other.locator("#run")).to_be_disabled()
+    other.close()
+    value("cash", "£25.04")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.click("#reset")
+    value("profit", "£0.04")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#reset")
+    value("cash", "£25.00")
+    page.reload()
+    expect(page.locator("#history details")).to_have_count(0)
+    page.evaluate("localStorage.setItem('nanotrade.paper.pairs.v1', '[{}]')")
+    page.reload()
+    expect(page.locator("#run")).to_be_disabled()
+    assert page.evaluate("localStorage.getItem('nanotrade.paper.pairs.v1')") == "[{}]"
+
+
 def main():
     # Mimic the real project Pages path without serving the repository itself.
     webroot = TemporaryDirectory()
@@ -29,7 +77,8 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, executable_path=os.environ.get("NANOTRADE_CHROMIUM_EXECUTABLE"))
             for width, height in [(1280, 900), (393, 852)]:
-                page = browser.new_page(viewport={"width": width, "height": height}, color_scheme="light")
+                context = browser.new_context(viewport={"width": width, "height": height}, color_scheme="light")
+                page = context.new_page()
                 errors = []
                 external = []
                 asset_paths = []
@@ -198,12 +247,13 @@ def main():
                 expect(page.locator("#scanner-view")).to_be_visible()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.get_by_role("button",name="Market replay").click()
+                check_paper(page, url)
                 assert not errors, errors
                 assert not external, external
                 assert not legacy_assets, legacy_assets
                 assert {p.rsplit("/",1)[-1] for p in asset_paths} == {"styles.css","demo.mjs","engine.mjs","journal.mjs","scanner.mjs","workbench.mjs","monitor.mjs"}
                 assert len({p.rsplit("/",1)[0] for p in asset_paths}) == 1
-                page.close()
+                context.close()
                 print(f"{width}x{height}: dashboard/docs, replay/journal, scanner/tutorial, validation, no overflow or external requests")
             browser.close()
     finally:
